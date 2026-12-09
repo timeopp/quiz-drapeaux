@@ -421,11 +421,11 @@ const S={mode:saved.mode||"type",reg:saved.reg||"all",best:saved.best||0,stats:s
 const CFG=window.QUIZ_CONFIG||{};
 let sb=null;
 try{if(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY&&window.supabase)sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true}})}catch(e){sb=null}
-let user=null,cloudReady=false,pushT=null;
+let user=null,cloudReady=false,pushT=null,syncText="";
 const guest=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){return{}}};
 const uname=u=>{const m=u.user_metadata||{};return m.custom_claims?.global_name||m.full_name||m.name||m.user_name||"Joueur"};
 const uavatar=u=>{const a=(u.user_metadata||{}).avatar_url||"";return /^https:\/\//.test(a)?a:""};
-const setSync=t=>{const el=$("sync");if(el)el.textContent=t};
+const setSync=t=>{syncText=t;const el=$("sync");if(el)el.textContent=t};
 const save=()=>{
   try{const o=guest();o.mode=S.mode;o.reg=S.reg;if(!user){o.best=S.best;o.stats=S.stats}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
   if(user&&cloudReady){clearTimeout(pushT);setSync("Sauvegarde…");pushT=setTimeout(push,1200)}
@@ -460,7 +460,7 @@ function renderWho(){
   if(!sb){w.innerHTML="";return}
   if(!user){w.innerHTML=`<button type="button" class="discord" id="login">Se connecter avec Discord</button>`;return}
   const av=uavatar(user);
-  w.innerHTML=`${av?`<img src="${esc(av)}" alt="">`:""}<div><b>${esc(uname(user))}</b><span id="sync"></span></div><button type="button" id="logout">Déconnexion</button>`;
+  w.innerHTML=`${av?`<img src="${esc(av)}" alt="">`:""}<div><b>${esc(uname(user))}</b><span id="sync">${esc(syncText)}</span></div><button type="button" id="logout">Déconnexion</button>`;
 }
 async function renderLb(){
   const el=$("lb");
