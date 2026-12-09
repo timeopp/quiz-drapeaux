@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Drapeaux du monde</title>
+<meta name="claude:search" content="Quiz infini sur les drapeaux des 196 pays du monde, avec un répertoire consultable par continent. On tape le nom du pays ou on choisit parmi quatre propositions, on peut demander la première lettre en indice, et chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique. Connexion avec Discord pour garder ses stats et son record, et classement des joueurs. Ressemble à une application de flashcards ou de révision de géographie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday : outil de révision, clair et vif
+   IDEA une carte de révision posée sous un mât, comme un jeu de flashcards d'atlas
+   PICTURE le drapeau lui-même, en très grand, au centre du premier écran
+   COLOUR blanc pur, encre presque noire, bandeau bleu cobalt, jaune signal pour l'indice, vert/rouge pour juste/faux
+   TYPE Archivo 800 pour les titres + Archivo pour le texte
+   LAYOUT laptop : carte du quiz à gauche, panneau réglages/historique à droite ; téléphone : titre, drapeau, saisie, puis le reste */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1020);--ink:light-dark(#111318,#eef0f8);--mute:light-dark(#5b6070,#a4a9bd);--panel:light-dark(#f3f5fb,#171b2f);--line:light-dark(#dfe3ee,#2a3050);--brand:light-dark(#1638d0,#2440c9);--brandink:#ffffff;--hint:#ffcc1a;--ok:light-dark(#0e8a4a,#3ccf7f);--ko:light-dark(#cf2338,#ff6577);--okbg:light-dark(#e6f6ed,#12301f);--kobg:light-dark(#fdeaec,#3a1720)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.flag{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;line-height:1;font-weight:400}
+header{background:var(--brand);color:var(--brandink);padding-top:env(safe-area-inset-top,0px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-block:22px}
+h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;flex:1 1 260px}
+nav{display:flex;gap:6px;background:rgba(255,255,255,.14);padding:4px;border-radius:12px}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 16px;border-radius:9px;min-height:40px;display:flex;align-items:center}
+nav a[aria-current=page]{background:#fff;color:#1638d0}
+.kpis{display:flex;gap:22px}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;opacity:.85}
+main{padding-block:28px 56px}
+.quiz{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.quiz{grid-template-columns:minmax(0,1fr) 320px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
+.stage{display:grid;place-items:center;height:clamp(150px,26vw,250px);margin:8px 0 4px}
+.stage .flag{font-size:clamp(130px,24vw,230px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.18));transition:transform .25s}
+.stage.pop .flag{transform:scale(1.04)}
+.pattern{text-align:center;font-size:24px;font-weight:800;letter-spacing:.18em;min-height:36px;color:var(--ink);white-space:pre-wrap}
+.pattern em{font-style:normal;background:var(--hint);color:#111;border-radius:6px;padding:0 4px}
+form{display:flex;gap:10px;margin-top:10px}
+input[type=text],input[type=search]{flex:1;font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
+input:focus{outline:none;border-color:var(--brand)}
+button{font:inherit;font-weight:600;border-radius:12px;border:2px solid transparent;padding:10px 16px;min-height:46px;cursor:pointer;background:var(--bg);color:var(--ink);border-color:var(--line)}
+button:hover{border-color:var(--brand)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hint);outline-offset:2px}
+.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hintbtn{background:var(--hint);color:#111;border-color:var(--hint)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row button{flex:1 1 180px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.choices button{text-align:left;font-size:17px;min-height:56px}
+.choices button kbd{font:inherit;font-size:13px;color:var(--mute);margin-right:8px}
+.choices button.good{background:var(--okbg);border-color:var(--ok)}
+.choices button.bad{background:var(--kobg);border-color:var(--ko)}
+.fb{margin-top:16px;border-radius:14px;padding:16px 18px;border:2px solid}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}
+.fb.ko{background:var(--kobg);border-color:var(--ko)}
+.fb h2{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.fb .verdict{font-weight:800;font-size:15px}
+.fb.ok .verdict{color:var(--ok)}
+.fb.ko .verdict{color:var(--ko)}
+.fb .cap{color:var(--mute);margin:2px 0 10px}
+.memo{margin:0;padding-left:14px;border-left:4px solid var(--hint)}
+.memo b{display:block;font-size:14px}
+.sim{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:15px}
+.sim span{display:flex;align-items:center;gap:6px}
+.sim .flag{font-size:30px}
+.next{margin-top:14px;width:100%}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+aside{display:grid;gap:16px;align-content:start}
+aside h3{margin:0 0 8px;font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 12px;font-size:15px;flex:1 1 auto}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.hist li{display:flex;align-items:center;gap:10px;font-size:15px}
+.hist .flag{font-size:24px}
+.hist i{font-style:normal;margin-left:auto;font-weight:800}
+.hist .y{color:var(--ok)}.hist .n{color:var(--ko)}
+.small{font-size:14px;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.bar div{height:100%;background:var(--ok)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.tools input{flex:1 1 240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:block;width:100%;min-height:0;font-weight:400}
+.tile .flag{font-size:56px;display:block}
+.tile strong{display:block;font-size:17px;line-height:1.2;margin-top:6px}
+.tile .small{display:block}
+.tile p{margin:8px 0 0;font-size:15px}
+.tile.open{grid-column:span 2;border-color:var(--brand)}
+.tile .sc{font-size:13px;font-weight:600}
+.empty{color:var(--mute);padding:30px 0}
+.who{display:flex;align-items:center;gap:10px}
+.who img{border-radius:50%;width:36px;height:36px;flex:none}
+.who b{display:block;font-size:15px;line-height:1.2}
+.who span{font-size:13px;opacity:.85}
+.who button{min-height:40px;padding:6px 12px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.who .discord{background:#fff;color:#4752c4;border-color:#fff}
+.lbh{margin:0;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1}
+.scroll{overflow-x:auto}
+.lbt{width:100%;border-collapse:collapse;margin-top:14px;font-size:16px}
+.lbt th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.lbt td{padding:10px;border-bottom:1px solid var(--line)}
+.lbt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbt .p{display:flex;align-items:center;gap:10px}
+.lbt img{width:30px;height:30px;border-radius:50%;flex:none}
+.lbt tr.me td{background:var(--okbg)}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+@media(max-width:600px){.tile.open{grid-column:auto}.kpis{gap:16px}.choices{grid-template-columns:minmax(0,1fr)}.row button{flex:1 1 140px}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.stage .flag{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Drapeaux du monde</h1>
+    <nav aria-label="Sections">
+      <a href="#quiz" id="tab-quiz">Quiz</a>
+      <a href="#repertoire" id="tab-rep">Répertoire</a>
+      <a href="#classement" id="tab-lb">Classement</a>
+    </nav>
+    <div class="kpis">
+      <div class="kpi"><b id="k-streak">0</b><span>série</span></div>
+      <div class="kpi"><b id="k-best">0</b><span>record</span></div>
+      <div class="kpi"><b id="k-rate">–</b><span>réussite</span></div>
+    </div>
+    <div class="who" id="who"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="v-quiz" class="quiz">
+    <div>
+      <div class="card" id="qcard">
+        <div class="meta"><span id="q-num">Question 1</span><span id="q-reg">Tous les continents</span></div>
+        <div class="stage" id="stage"><span class="flag" id="q-flag" role="img" aria-label="Drapeau à deviner"></span></div>
+        <div class="pattern" id="pattern" aria-live="polite"></div>
+        <div id="ans-type">
+          <form id="f">
+            <input type="text" id="answer" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nom du pays…" aria-label="Nom du pays">
+            <button class="primary" type="submit" id="go">Valider</button>
+          </form>
+        </div>
+        <div id="ans-qcm" class="choices" hidden></div>
+        <div class="row" id="helpers">
+          <button type="button" class="hintbtn" id="hint">Indice : première lettre</button>
+          <button type="button" id="giveup">Je ne sais pas</button>
+        </div>
+        <div id="fb" hidden></div>
+      </div>
+    </div>
+    <aside>
+      <div class="card">
+        <h3>Mode de réponse</h3>
+        <div class="seg" id="modes">
+          <button type="button" data-m="type" aria-pressed="true">Je tape le nom</button>
+          <button type="button" data-m="qcm" aria-pressed="false">4 propositions</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Continent</h3>
+        <div class="seg" id="regions"></div>
+      </div>
+      <div class="card">
+        <h3>Progression</h3>
+        <div class="small" id="space"></div>
+        <div class="small" id="prog"></div>
+        <div class="bar"><div id="progbar" style="width:0%"></div></div>
+        <div class="small" id="review"></div>
+        <div id="resetzone" style="margin-top:10px"><button type="button" id="reset">Remettre à zéro</button></div>
+      </div>
+      <div class="card">
+        <h3>Dernières réponses</h3>
+        <ul class="hist" id="hist"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <section id="v-rep" hidden>
+    <div class="tools">
+      <input type="search" id="search" placeholder="Chercher un pays ou une capitale…" aria-label="Chercher un pays">
+      <div class="seg" id="regions2"></div>
+    </div>
+    <p class="small" id="repcount"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="v-lb" hidden>
+    <h2 class="lbh">Classement des records</h2>
+    <p class="small">Meilleure série de bonnes réponses d'affilée, tous continents et modes confondus. Connecte-toi avec Discord pour y apparaître.</p>
+    <div id="lb"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const REG={E:"Europe",S:"Asie",A:"Afrique",N:"Amériques",O:"Océanie"};
+// code ; nom ; autres noms acceptés ; capitale ; continent ; mémotechnique
+const RAW=`al;Albanie;;Tirana;E;Aigle noir à deux têtes sur fond rouge. En albanais le pays s'appelle Shqipëria, « le pays des aigles ».
+ad;Andorre;;Andorre-la-Vieille;E;Bleu-jaune-rouge vertical avec un blason au centre. Andorre a deux co-princes, un français et un espagnol : bleu-rouge de la France + jaune-rouge de l'Espagne. Le blason la distingue de la Roumanie et du Tchad.
+at;Autriche;;Vienne;E;Rouge-blanc-rouge horizontal. Légende : la tunique blanche du duc Léopold fut entièrement tachée de sang, sauf sous sa ceinture. Le Liban a les mêmes bandes avec un cèdre, la Lettonie un rouge plus foncé.
+by;Biélorussie;Belarus;Minsk;E;Rouge (large) et vert horizontal, avec une bande de broderie rouge et blanche contre le mât : la broderie traditionnelle biélorusse.
+be;Belgique;;Bruxelles;E;Noir-jaune-rouge en bandes verticales. Mêmes couleurs que l'Allemagne mais debout : « la Belgique est debout, l'Allemagne est couchée ».
+ba;Bosnie-Herzégovine;Bosnie;Sarajevo;E;Fond bleu, grand triangle jaune et une diagonale d'étoiles blanches. Le triangle évoque la forme du pays, les étoiles et le bleu rappellent l'Europe.
+bg;Bulgarie;;Sofia;E;Blanc-vert-rouge horizontal. B comme Bulgarie, B comme Blanc en haut. La Hongrie a le rouge en haut.
+hr;Croatie;;Zagreb;E;Rouge-blanc-bleu horizontal avec un damier rouge et blanc au centre (la šahovnica), comme le maillot de l'équipe de foot.
+cy;Chypre;;Nicosie;E;Fond blanc avec la silhouette de l'île en orange cuivré et deux rameaux d'olivier. Chypre vient du mot cuivre (cuprum), d'où la couleur de l'île.
+cz;Tchéquie;République tchèque;Prague;E;Blanc en haut, rouge en bas et un triangle bleu à gauche. C'est la Pologne à laquelle on a ajouté un triangle bleu.
+dk;Danemark;;Copenhague;E;Croix blanche décalée vers le mât sur fond rouge. Le Dannebrog, plus vieux drapeau national, tombé du ciel en 1219 selon la légende. La Suisse a une croix centrée sur un drapeau carré.
+ee;Estonie;;Tallinn;E;Bleu-noir-blanc horizontal : le ciel bleu, la terre noire, la neige blanche. Lu de haut en bas comme un paysage.
+fi;Finlande;;Helsinki;E;Croix bleue sur fond blanc : les lacs bleus sur la neige blanche, au pays des mille lacs. La Suède a une croix jaune sur bleu.
+fr;France;;Paris;E;Bleu-blanc-rouge vertical, le bleu contre le mât. Le blanc du roi entre le bleu et le rouge de Paris.
+de;Allemagne;;Berlin;E;Noir-rouge-or horizontal, du plus sombre au plus clair. La Belgique a les mêmes couleurs, mais verticales.
+gr;Grèce;;Athènes;E;Neuf bandes bleues et blanches et une croix blanche sur un carré bleu. 9 bandes = 9 syllabes de la devise « Eleftheria i thanatos » (la liberté ou la mort).
+hu;Hongrie;;Budapest;E;Rouge-blanc-vert horizontal : c'est l'Italie couchée. La Bulgarie a le blanc en haut.
+is;Islande;;Reykjavik;E;Croix rouge bordée de blanc sur fond bleu : le feu des volcans, la glace et l'océan. La Norvège a les mêmes couleurs, mais sur fond rouge.
+ie;Irlande;Eire;Dublin;E;Vert-blanc-orange vertical, le vert du trèfle contre le mât. La Côte d'Ivoire est l'inverse (orange contre le mât), l'Italie a du rouge au lieu de l'orange.
+it;Italie;;Rome;E;Vert-blanc-rouge vertical : basilic, mozzarella, tomate, comme une pizza margherita. Le Mexique a les mêmes bandes avec un aigle.
+lv;Lettonie;;Riga;E;Rouge foncé, fine bande blanche, rouge foncé. Comme l'Autriche, mais un rouge bordeaux et un blanc tout fin.
+li;Liechtenstein;;Vaduz;E;Bleu et rouge horizontal avec une couronne dorée en haut à gauche. La couronne a été ajoutée après les JO de 1936, où l'on a découvert que le drapeau était identique à celui d'Haïti.
+lt;Lituanie;;Vilnius;E;Jaune-vert-rouge horizontal : le soleil, les forêts, le sang versé. Un feu tricolore où le vert serait au milieu.
+lu;Luxembourg;;Luxembourg;E;Rouge-blanc-bleu clair horizontal. Comme les Pays-Bas, mais avec un bleu ciel : « Lux, la lumière, éclaircit le bleu ».
+mt;Malte;;La Valette;E;Blanc et rouge vertical, avec une petite croix de Saint-Georges grise en haut à gauche, décoration offerte par le roi britannique.
+md;Moldavie;;Chișinău|Chisinau;E;Bleu-jaune-rouge vertical avec un aigle au centre : la Roumanie, sa sœur de langue, plus un aigle.
+mc;Monaco;;Monaco;E;Rouge en haut, blanc en bas : les couleurs des Grimaldi. Identique à l'Indonésie (seules les proportions changent). La Pologne est l'inverse.
+me;Monténégro;;Podgorica;E;Fond rouge avec une bordure dorée et un aigle bicéphale doré : la bordure dorée est sa signature.
+nl;Pays-Bas;Hollande;Amsterdam;E;Rouge-blanc-bleu horizontal. À l'origine la bande du haut était orange (Maison d'Orange), d'où le maillot orange. Le Luxembourg a un bleu plus clair.
+mk;Macédoine du Nord;Macédoine;Skopje;E;Un soleil jaune à 8 grands rayons sur fond rouge, qui touchent les bords du drapeau.
+no;Norvège;;Oslo;E;Croix bleue bordée de blanc sur fond rouge. « La mère des drapeaux nordiques » : on y voit le Danemark (croix blanche sur rouge) et la Finlande/Suède en bleu. L'Islande est l'inverse (fond bleu, croix rouge).
+pl;Pologne;;Varsovie;E;Blanc en haut, rouge en bas : la neige polonaise au-dessus. Monaco et l'Indonésie sont l'inverse.
+pt;Portugal;;Lisbonne;E;Vert (étroit) et rouge vertical avec une sphère armillaire dorée : l'instrument des grands navigateurs portugais.
+ro;Roumanie;;Bucarest;E;Bleu-jaune-rouge vertical, sans rien dessus. Presque identique au Tchad : le bleu roumain est plus clair. Astuce : Roumanie = Europe = bleu ciel de l'Europe.
+rs;Serbie;;Belgrade;E;Rouge-bleu-blanc horizontal avec un blason à l'aigle. C'est le drapeau russe retourné, plus un blason.
+ru;Russie;Fédération de Russie;Moscou;E;Blanc-bleu-rouge horizontal. Retiens « BBR » de haut en bas : Blanc, Bleu, Rouge. La Slovaquie et la Slovénie ajoutent un blason.
+sm;Saint-Marin;;Saint-Marin;E;Blanc et bleu ciel horizontal avec un blason aux trois tours : les trois tours du mont Titano.
+sk;Slovaquie;;Bratislava;E;Blanc-bleu-rouge avec un blason (double croix blanche sur trois collines bleues) décalé vers le mât. Slovaquie = croix double ; Slovénie = montagne Triglav.
+si;Slovénie;;Ljubljana;E;Blanc-bleu-rouge avec un petit blason en haut à gauche : le mont Triglav (3 pics) sous trois étoiles. Slovénie = montagne ; Slovaquie = double croix.
+es;Espagne;;Madrid;E;Rouge, jaune (double), rouge horizontal, avec un blason : « sangre y oro », le sang et l'or.
+se;Suède;;Stockholm;E;Croix jaune sur fond bleu : les couleurs d'IKEA. La Finlande a une croix bleue sur blanc.
+ch;Suisse;;Berne;E;Croix blanche sur fond rouge, drapeau carré. La Croix-Rouge, fondée en Suisse, a pris l'inverse : croix rouge sur blanc.
+ua;Ukraine;;Kiev|Kyiv;E;Bleu en haut, jaune en bas : le ciel bleu au-dessus des champs de blé.
+gb;Royaume-Uni;Angleterre|Grande-Bretagne|UK;Londres;E;L'Union Jack : croix rouge de l'Angleterre + croix blanche en X de l'Écosse + croix rouge en X de l'Irlande, sur bleu. On le retrouve dans le coin des drapeaux australien, néo-zélandais, fidjien, tuvaluan.
+va;Vatican;Saint-Siège|Cité du Vatican;Vatican;E;Jaune et blanc vertical, drapeau carré, avec les clés de saint Pierre : l'or et l'argent des clés du paradis.
+af;Afghanistan;;Kaboul;S;Noir-rouge-vert vertical avec l'emblème d'une mosquée au centre (drapeau de la République). Les talibans utilisent un drapeau blanc avec la profession de foi.
+am;Arménie;;Erevan;S;Rouge-bleu-orange horizontal : rouge sang, bleu ciel, orange abricot. L'abricot est le fruit emblème de l'Arménie.
+az;Azerbaïdjan;;Bakou;S;Bleu-rouge-vert horizontal avec un croissant et une étoile à 8 branches blancs : bleu turc, rouge du progrès, vert de l'islam.
+sa;Arabie saoudite;Arabie;Riyad;S;Fond vert avec la profession de foi écrite en blanc et un sabre dessous. Le seul drapeau qu'on ne met jamais en berne, à cause du texte sacré.
+bh;Bahreïn;;Manama;S;Blanc contre le mât, rouge vif à droite, séparés par 5 dents de scie (5 piliers de l'islam). Le Qatar est bordeaux avec 9 pointes.
+bd;Bangladesh;;Dacca;S;Disque rouge sur fond vert, légèrement décalé vers le mât : le soleil levant sur le Bengale verdoyant. Le Japon, c'est le disque rouge sur blanc.
+bt;Bhoutan;;Thimphou;S;Coupé en diagonale jaune et orange avec un dragon blanc. Bhoutan = « Druk Yul », le pays du Dragon-Tonnerre.
+mm;Birmanie;Myanmar;Naypyidaw;S;Jaune-vert-rouge horizontal avec une grande étoile blanche au centre. Comme la Lituanie avec une étoile.
+bn;Brunei;;Bandar Seri Begawan;S;Fond jaune barré de deux bandes diagonales blanche et noire, avec un emblème rouge. Jaune = couleur du sultan.
+kh;Cambodge;;Phnom Penh;S;Bleu-rouge-bleu horizontal avec le temple d'Angkor Vat en blanc : le seul drapeau avec un monument.
+cn;Chine;;Pékin|Beijing;S;Fond rouge avec une grande étoile jaune et 4 petites qui la regardent : le Parti et les 4 classes du peuple. Le Vietnam n'a qu'une étoile.
+kp;Corée du Nord;;Pyongyang;S;Bleu-rouge-bleu avec de fins liserés blancs et une étoile rouge dans un disque blanc côté mât.
+kr;Corée du Sud;Corée;Séoul;S;Fond blanc avec le taegeuk (yin-yang rouge et bleu) et 4 trigrammes noirs aux coins.
+ae;Émirats arabes unis;EAU|Emirats;Abou Dabi;S;Bande rouge verticale contre le mât, puis vert-blanc-noir horizontal. Le Koweït a les mêmes couleurs, avec un trapèze noir.
+ge;Géorgie;;Tbilissi;S;Fond blanc avec une grande croix rouge et 4 petites croix dans les coins : le « drapeau aux cinq croix », façon croisés.
+in;Inde;;New Delhi;S;Safran-blanc-vert horizontal avec une roue bleue à 24 rayons (chakra). Le Niger a un disque orange à la place de la roue.
+id;Indonésie;;Jakarta;S;Rouge en haut, blanc en bas. Identique à Monaco. La Pologne est l'inverse.
+iq;Irak;;Bagdad;S;Rouge-blanc-noir avec « Allahu akbar » écrit en vert au centre. Même fond que l'Égypte (aigle), le Yémen (rien) et l'ancienne Syrie (étoiles).
+ir;Iran;;Téhéran;S;Vert-blanc-rouge horizontal avec un emblème rouge au centre et l'inscription « Allahu akbar » répétée 22 fois en bordure des bandes.
+il;Israël;;Jérusalem;S;Étoile de David bleue entre deux bandes bleues sur fond blanc, comme un châle de prière (tallit).
+jp;Japon;;Tokyo;S;Disque rouge sur fond blanc : le soleil levant (Nippon = « l'origine du soleil »). Le Bangladesh est sur fond vert, les Palaos ont une lune jaune.
+jo;Jordanie;;Amman;S;Noir-blanc-vert avec un triangle rouge et une étoile blanche à 7 branches. La Palestine est la même chose sans l'étoile.
+kz;Kazakhstan;;Astana;S;Bleu ciel avec un soleil doré, un aigle des steppes et un ornement doré contre le mât.
+kg;Kirghizistan;;Bichkek;S;Fond rouge avec un soleil jaune à 40 rayons et le toit d'une yourte au centre : 40 rayons pour les 40 tribus kirghizes.
+kw;Koweït;;Koweït;S;Vert-blanc-rouge horizontal avec un trapèze noir contre le mât. Les Émirats ont une simple bande rouge verticale.
+la;Laos;;Vientiane;S;Rouge-bleu (large)-rouge avec un disque blanc : la pleine lune au-dessus du Mékong.
+lb;Liban;;Beyrouth;S;Un cèdre vert entre deux bandes rouges : le cèdre du Liban. Sans l'arbre, ce serait l'Autriche.
+my;Malaisie;;Kuala Lumpur;S;14 bandes rouges et blanches et un canton bleu avec croissant et étoile jaunes. Ressemble aux États-Unis, mais avec un croissant.
+mv;Maldives;;Malé;S;Rectangle vert avec un croissant blanc, dans un large cadre rouge : l'île au milieu de l'océan.
+mn;Mongolie;;Oulan-Bator;S;Rouge-bleu-rouge vertical avec le soyombo jaune (symbole de feu, soleil et lune) côté mât.
+np;Népal;;Katmandou;S;Le seul drapeau qui n'est pas rectangulaire : deux triangles empilés, comme deux sommets de l'Himalaya, avec la lune et le soleil.
+om;Oman;;Mascate;S;Bande rouge verticale avec l'emblème (deux sabres et une dague) puis blanc, rouge, vert horizontaux.
+uz;Ouzbékistan;;Tachkent;S;Bleu-blanc-vert avec de fins liserés rouges, un croissant et 12 étoiles en haut à gauche.
+pk;Pakistan;;Islamabad;S;Vert avec croissant et étoile blancs, et une bande blanche contre le mât pour les minorités religieuses.
+ps;Palestine;État de Palestine;Ramallah|Jérusalem-Est;S;Noir-blanc-vert horizontal avec un triangle rouge. La Jordanie ajoute une étoile blanche, le Soudan a un triangle vert.
+ph;Philippines;;Manille;S;Bleu en haut, rouge en bas, triangle blanc avec un soleil à 8 rayons et 3 étoiles. En temps de guerre, on le retourne : rouge en haut !
+qa;Qatar;;Doha;S;Bordeaux avec une bande blanche en dents de scie (9 pointes). Le Bahreïn est rouge vif avec 5 pointes.
+sg;Singapour;;Singapour;S;Rouge en haut, blanc en bas, avec un croissant et 5 étoiles blanches en haut à gauche.
+lk;Sri Lanka;;Colombo|Sri Jayawardenapura Kotte;S;Lion doré tenant un sabre sur fond bordeaux, avec deux bandes verte et orange : le lion, comme dans « Singhalais » (peuple du lion).
+sy;Syrie;;Damas;S;Depuis 2025 : vert-blanc-noir avec 3 étoiles rouges (drapeau de l'indépendance). L'ancien était rouge-blanc-noir avec 2 étoiles vertes.
+tj;Tadjikistan;;Douchanbé;S;Rouge-blanc (large)-vert avec une couronne et 7 étoiles dorées au centre.
+tw;Taïwan;;Taipei;S;Fond rouge avec un canton bleu et un soleil blanc à 12 rayons : « ciel bleu, soleil blanc, terre rouge ».
+th;Thaïlande;;Bangkok;S;Rouge-blanc-bleu (double)-blanc-rouge horizontal. Le Costa Rica a le même schéma avec le rouge au centre.
+tl;Timor oriental;Timor-Leste|Timor;Dili;S;Fond rouge avec un triangle jaune, un triangle noir et une étoile blanche côté mât.
+tm;Turkménistan;;Achgabat;S;Fond vert avec une bande verticale de 5 motifs de tapis : le pays est célèbre pour ses tapis.
+tr;Turquie;;Ankara;S;Croissant et étoile blancs sur fond rouge. La Tunisie met le croissant rouge dans un disque blanc.
+vn;Vietnam;Viêt Nam;Hanoï;S;Une étoile jaune sur fond rouge. La Chine en a cinq.
+ye;Yémen;;Sanaa;S;Rouge-blanc-noir, et rien d'autre. Le plus simple de la famille : l'Égypte a un aigle, l'Irak une inscription.
+za;Afrique du Sud;;Pretoria;A;Un Y vert couché bordé de blanc et d'or, triangle noir, rouge en haut, bleu en bas : la « nation arc-en-ciel », 6 couleurs qui se rejoignent.
+dz;Algérie;;Alger;A;Vert et blanc vertical avec un croissant et une étoile rouges au centre.
+ao;Angola;;Luanda;A;Rouge et noir horizontal avec une demi-roue dentée et une machette jaunes, qui rappellent la faucille et le marteau.
+bj;Bénin;;Porto-Novo;A;Bande verte verticale contre le mât, puis jaune et rouge horizontaux.
+bw;Botswana;;Gaborone;A;Bleu clair avec une bande noire bordée de blanc : la pluie (pula) et le zèbre.
+bf;Burkina Faso;Burkina;Ouagadougou;A;Rouge en haut, vert en bas, avec une étoile jaune au centre.
+bi;Burundi;;Gitega;A;Croix blanche en X, rouge et vert, avec un disque blanc et 3 étoiles rouges : les 3 ethnies.
+cv;Cap-Vert;;Praia;A;Fond bleu, bandes blanc-rouge-blanc et un cercle de 10 étoiles : les 10 îles de l'archipel.
+cm;Cameroun;;Yaoundé;A;Vert-rouge-jaune vertical avec une étoile jaune au centre (sur le rouge). Le Sénégal est vert-jaune-rouge avec une étoile verte.
+cf;Centrafrique;République centrafricaine|RCA;Bangui;A;4 bandes horizontales (bleu, blanc, vert, jaune) coupées par une bande rouge verticale, plus une étoile jaune : couleurs de la France + couleurs africaines.
+km;Comores;;Moroni;A;4 bandes (jaune, blanc, rouge, bleu) et un triangle vert avec un croissant et 4 étoiles : les 4 îles.
+cg;Congo;Congo-Brazzaville|République du Congo;Brazzaville;A;Une diagonale jaune entre un triangle vert et un triangle rouge. Le « petit » Congo, aux couleurs panafricaines.
+cd;RD Congo;République démocratique du Congo|RDC|Congo-Kinshasa;Kinshasa;A;Bleu ciel avec une diagonale rouge bordée de jaune et une étoile jaune en haut à gauche.
+ci;Côte d'Ivoire;;Yamoussoukro;A;Orange-blanc-vert vertical, l'orange contre le mât : la savane du nord. L'Irlande est l'inverse.
+dj;Djibouti;;Djibouti;A;Bleu ciel et vert horizontal avec un triangle blanc et une étoile rouge.
+eg;Égypte;;Le Caire;A;Rouge-blanc-noir avec l'aigle doré de Saladin au centre. Même fond que le Yémen (rien) et l'Irak (inscription).
+er;Érythrée;;Asmara;A;Grand triangle rouge pointant vers la droite avec un rameau d'olivier doré, au-dessus vert, en dessous bleu.
+sz;Eswatini;Swaziland;Mbabane;A;Bleu, jaune et large bande rouge avec un bouclier noir et blanc et deux lances : le bouclier des guerriers swazis.
+et;Éthiopie;;Addis-Abeba;A;Vert-jaune-rouge horizontal avec un disque bleu et une étoile. L'Éthiopie, jamais colonisée, a inspiré les couleurs panafricaines.
+ga;Gabon;;Libreville;A;Vert-jaune-bleu horizontal : la forêt, l'équateur, la mer. Le Gabon est traversé par l'équateur.
+gm;Gambie;;Banjul;A;Rouge-bleu-vert horizontal avec de fins liserés blancs : le fleuve Gambie (bleu) qui coupe le pays en deux.
+gh;Ghana;;Accra;A;Rouge-jaune-vert horizontal avec une étoile noire au centre : « l'étoile noire de l'Afrique ».
+gn;Guinée;;Conakry;A;Rouge-jaune-vert vertical. Le Mali est l'inverse (vert contre le mât). Astuce : Guinée → G comme Ghana, qui commence aussi par le rouge.
+gw;Guinée-Bissau;;Bissau;A;Bande rouge verticale avec une étoile noire, puis jaune et vert horizontaux.
+gq;Guinée équatoriale;;Malabo;A;Vert-blanc-rouge horizontal avec un triangle bleu et un blason avec un arbre au centre.
+ke;Kenya;;Nairobi;A;Noir-rouge-vert avec liserés blancs et un bouclier masaï avec deux lances au centre.
+ls;Lesotho;;Maseru;A;Bleu-blanc-vert horizontal avec un chapeau basotho noir au centre (le mokorotlo).
+lr;Liberia;;Monrovia;A;11 bandes rouges et blanches et un canton bleu avec une seule étoile : fondé par d'anciens esclaves américains, il copie les États-Unis.
+ly;Libye;;Tripoli;A;Rouge, noir (large), vert, avec un croissant et une étoile blancs sur le noir.
+mg;Madagascar;;Antananarivo|Tananarive;A;Bande blanche verticale contre le mât, puis rouge en haut et vert en bas.
+mw;Malawi;;Lilongwe;A;Noir-rouge-vert horizontal avec un soleil levant rouge sur la bande noire.
+ml;Mali;;Bamako;A;Vert-jaune-rouge vertical, sans rien. La Guinée est l'inverse, le Sénégal ajoute une étoile verte.
+ma;Maroc;;Rabat;A;Étoile verte à 5 branches entrelacées (sceau de Salomon) sur fond rouge.
+mu;Maurice;Île Maurice;Port-Louis;A;4 bandes horizontales : rouge, bleu, jaune, vert. Retiens « RBJV », comme un arc-en-ciel incomplet.
+mr;Mauritanie;;Nouakchott;A;Fond vert avec croissant et étoile jaunes, et deux bandes rouges en haut et en bas.
+mz;Mozambique;;Maputo;A;Le seul drapeau avec une kalachnikov, croisée avec une houe sur un livre ouvert, dans un triangle rouge.
+na;Namibie;;Windhoek;A;Diagonale rouge bordée de blanc, bleu en haut avec un soleil jaune, vert en bas.
+ne;Niger;;Niamey;A;Orange-blanc-vert horizontal avec un disque orange au centre. C'est l'Inde, mais le disque orange (le soleil) remplace la roue bleue.
+ng;Nigeria;;Abuja;A;Vert-blanc-vert vertical, sans rien. Le plus simple d'Afrique, comme le maillot des Super Eagles.
+ug;Ouganda;;Kampala;A;6 bandes noir-jaune-rouge répétées deux fois et une grue royale dans un disque blanc.
+rw;Rwanda;;Kigali;A;Bleu ciel (large), jaune, vert avec un soleil doré en haut à droite.
+st;Sao Tomé-et-Principe;Sao Tome;Sao Tomé;A;Vert-jaune-vert avec un triangle rouge et 2 étoiles noires : les 2 îles.
+sn;Sénégal;;Dakar;A;Vert-jaune-rouge vertical avec une étoile verte au centre : c'est le Mali avec une étoile.
+sc;Seychelles;;Victoria;A;5 rayons obliques qui partent du coin en bas à gauche (bleu, jaune, rouge, blanc, vert), comme un soleil qui se lève.
+sl;Sierra Leone;;Freetown;A;Vert-blanc-bleu horizontal : les collines, la justice, l'océan.
+so;Somalie;;Mogadiscio;A;Une étoile blanche sur fond bleu ciel : le bleu de l'ONU, qui a aidé à son indépendance.
+sd;Soudan;;Khartoum;A;Rouge-blanc-noir avec un triangle vert contre le mât. La Palestine a un triangle rouge.
+ss;Soudan du Sud;;Djouba;A;Noir-rouge-vert avec liserés blancs et un triangle bleu avec une étoile jaune.
+tz;Tanzanie;;Dodoma;A;Diagonale noire bordée de jaune, vert en haut, bleu en bas : le vert du Tanganyika et le bleu de Zanzibar.
+td;Tchad;;N'Djamena;A;Bleu-jaune-rouge vertical, presque identique à la Roumanie : le bleu tchadien est plus foncé (bleu nuit du désert).
+tg;Togo;;Lomé;A;5 bandes vertes et jaunes avec un carré rouge et une étoile blanche en haut à gauche.
+tn;Tunisie;;Tunis;A;Croissant et étoile rouges dans un disque blanc, sur fond rouge. La Turquie n'a pas de disque.
+zm;Zambie;;Lusaka;A;Fond vert avec un aigle orange et trois bandes rouge-noir-orange en bas à droite (côté battant, pas côté mât).
+zw;Zimbabwe;;Harare;A;7 bandes vert-jaune-rouge-noir et un triangle blanc avec l'oiseau du Zimbabwe et une étoile rouge.
+ag;Antigua-et-Barbuda;Antigua;Saint John's;N;Un V rouge, et au centre un soleil jaune qui se lève sur du noir, du bleu et du blanc : le soleil sur la mer et le sable.
+ar;Argentine;;Buenos Aires;N;Bleu ciel-blanc-bleu ciel avec le soleil de Mai au centre : le maillot de Messi.
+bs;Bahamas;;Nassau;N;Aigue-marine, or, aigue-marine horizontal avec un triangle noir : la mer turquoise et le sable doré.
+bb;Barbade;;Bridgetown;N;Bleu-or-bleu vertical avec un trident noir cassé : le trident de Neptune, manche brisé pour la rupture avec le Royaume-Uni.
+bz;Belize;;Belmopan;N;Fond bleu avec deux bandes rouges et un gros blason où l'on voit deux bûcherons : un des rares drapeaux avec des humains.
+bo;Bolivie;;Sucre|La Paz;N;Rouge-jaune-vert horizontal (avec un blason sur le drapeau d'État). Comme le Ghana sans l'étoile.
+br;Brésil;;Brasília;N;Losange jaune sur fond vert, globe bleu étoilé avec la devise « Ordem e Progresso ». Les étoiles montrent le ciel de Rio le 15 novembre 1889.
+ca;Canada;;Ottawa;N;Feuille d'érable rouge sur un carré blanc entre deux bandes rouges : le sirop d'érable.
+cl;Chili;;Santiago;N;Blanc en haut, rouge en bas et un carré bleu avec une étoile blanche en haut à gauche. Le Texas a presque le même, mais avec une bande bleue verticale.
+co;Colombie;;Bogota;N;Jaune (moitié du drapeau), bleu, rouge. L'Équateur a les mêmes bandes plus un blason, le Venezuela des bandes égales et des étoiles.
+cr;Costa Rica;;San José;N;Bleu-blanc-rouge (double)-blanc-bleu horizontal. La Thaïlande a le même schéma, avec le bleu au centre.
+cu;Cuba;;La Havane;N;5 bandes bleues et blanches et un triangle rouge avec une étoile blanche. Porto Rico a les couleurs inversées.
+dm;Dominique;;Roseau;N;Fond vert, croix jaune-noir-blanc, disque rouge au centre avec un perroquet sisserou et 10 étoiles vertes.
+do;République dominicaine;Dominicaine;Saint-Domingue;N;Croix blanche qui découpe 4 rectangles bleus et rouges, avec un blason et une bible ouverte au centre.
+ec;Équateur;;Quito;N;Jaune (moitié), bleu, rouge avec un blason au condor. C'est la Colombie plus un blason.
+sv;Salvador;El Salvador;San Salvador;N;Bleu-blanc-bleu horizontal avec un blason en triangle et la devise. Le Nicaragua a un arc-en-ciel dans son triangle.
+us;États-Unis;USA|Etats-Unis d'Amérique|Amérique;Washington;N;50 étoiles pour les 50 États et 13 bandes pour les 13 colonies fondatrices. Le Liberia n'a qu'une étoile.
+gd;Grenade;;Saint-Georges;N;Cadre rouge avec 6 étoiles, triangles jaunes et verts, et une noix de muscade : la Grenade est « l'île aux épices ».
+gt;Guatemala;;Guatemala;N;Bleu ciel-blanc-bleu ciel vertical avec un blason et un quetzal (l'oiseau qui a donné son nom à la monnaie).
+gy;Guyana;;Georgetown;N;La « pointe de flèche dorée » : un triangle jaune et un triangle rouge sur fond vert.
+ht;Haïti;;Port-au-Prince;N;Bleu en haut, rouge en bas, avec un blason : les révolutionnaires ont retiré le blanc du drapeau français. Le Liechtenstein a une couronne.
+hn;Honduras;;Tegucigalpa;N;Bleu-blanc-bleu horizontal avec 5 étoiles bleues : les 5 pays de l'ancienne Amérique centrale unie.
+jm;Jamaïque;;Kingston;N;Croix jaune en X, triangles verts et noirs : le seul drapeau sans rouge, blanc ni bleu.
+mx;Mexique;;Mexico;N;Vert-blanc-rouge vertical avec un aigle mangeant un serpent sur un cactus. Sans l'aigle, c'est l'Italie.
+ni;Nicaragua;;Managua;N;Bleu-blanc-bleu horizontal avec un triangle contenant des volcans et un arc-en-ciel.
+pa;Panama;;Panama;N;4 quartiers : blanc avec étoile bleue, rouge, bleu, blanc avec étoile rouge. Les deux partis politiques réunis.
+py;Paraguay;;Asuncion|Asunción;N;Rouge-blanc-bleu horizontal avec un emblème au centre, différent recto et verso : le seul drapeau comme ça.
+pe;Pérou;;Lima;N;Rouge-blanc-rouge vertical : San Martín aurait vu des flamants aux ailes rouges et au ventre blanc.
+kn;Saint-Christophe-et-Niévès;Saint-Kitts-et-Nevis|Saint-Kitts;Basseterre;N;Diagonale noire bordée de jaune avec 2 étoiles blanches (les 2 îles), vert en haut et rouge en bas.
+lc;Sainte-Lucie;;Castries;N;Fond bleu ciel avec un triangle noir et blanc posé sur un triangle jaune : les deux pitons volcaniques de l'île.
+vc;Saint-Vincent-et-les-Grenadines;Saint-Vincent;Kingstown;N;Bleu-jaune-vert vertical avec 3 losanges verts formant un V pour Vincent.
+sr;Suriname;;Paramaribo;N;Vert-blanc-rouge (large)-blanc-vert avec une étoile jaune au centre.
+tt;Trinité-et-Tobago;Trinidad;Port-d'Espagne;N;Bande noire en diagonale bordée de blanc sur fond rouge.
+uy;Uruguay;;Montevideo;N;9 bandes blanches et bleues avec le soleil de Mai dans le coin. L'Argentine a le soleil au centre.
+ve;Venezuela;;Caracas;N;Jaune-bleu-rouge en bandes égales avec un arc de 8 étoiles blanches. La Colombie a une bande jaune double.
+au;Australie;;Canberra;O;Union Jack, une grande étoile à 7 branches et la Croix du Sud en étoiles blanches. La Nouvelle-Zélande a 4 étoiles rouges.
+fj;Fidji;;Suva;O;Bleu ciel avec l'Union Jack et un blason : le bleu clair le distingue des autres drapeaux avec l'Union Jack.
+ki;Kiribati;;Tarawa;O;Une frégate dorée au-dessus d'un soleil levant, et des vagues bleues et blanches en bas.
+mh;Îles Marshall;Marshall;Majuro;O;Fond bleu avec deux bandes diagonales orange et blanche qui s'élargissent, et une étoile à 24 branches.
+fm;Micronésie;;Palikir;O;Bleu ciel avec 4 étoiles blanches en losange : les 4 États fédérés.
+nr;Nauru;;Yaren;O;Bleu, avec une fine ligne jaune (l'équateur) et une étoile blanche à 12 branches juste en dessous : l'île est juste sous l'équateur.
+nz;Nouvelle-Zélande;;Wellington;O;Union Jack et 4 étoiles rouges bordées de blanc (la Croix du Sud). L'Australie a des étoiles blanches.
+pw;Palaos;Palau;Ngerulmud;O;Disque jaune légèrement décalé sur bleu ciel : la pleine lune sur l'océan. Un cousin du Japon.
+pg;Papouasie-Nouvelle-Guinée;Papouasie;Port Moresby;O;Coupé en diagonale : noir avec la Croix du Sud, rouge avec un oiseau de paradis doré.
+sb;Îles Salomon;Salomon;Honiara;O;Diagonale jaune entre un triangle bleu avec 5 étoiles et un triangle vert.
+ws;Samoa;;Apia;O;Fond rouge avec un canton bleu qui porte la Croix du Sud (5 étoiles blanches).
+to;Tonga;;Nuku'alofa;O;Fond rouge avec un canton blanc portant une croix rouge : le christianisme.
+tv;Tuvalu;;Funafuti;O;Bleu ciel avec l'Union Jack et 9 étoiles jaunes : les 9 îles disposées comme sur la carte.
+vu;Vanuatu;;Port-Vila;O;Un Y jaune bordé de noir, rouge et vert, avec une dent de sanglier recourbée et deux feuilles.`;
+
+const SIM={ro:"td ad md",td:"ro ad md",ad:"ro td md",md:"ro ad",id:"mc pl",mc:"id pl",pl:"mc id",ie:"ci it",ci:"ie it",it:"mx ie hu",mx:"it",hu:"it bg",bg:"hu",nl:"lu",lu:"nl",ru:"sk si rs",sk:"si ru",si:"sk ru",rs:"ru",at:"lv lb",lv:"at",lb:"at",ml:"sn gn",sn:"ml cm",gn:"ml",cm:"sn",au:"nz",nz:"au",ve:"co ec",co:"ec ve",ec:"co ve",ne:"in",in:"ne",jp:"bd pw",bd:"jp",pw:"jp",tr:"tn",tn:"tr",eg:"ye iq",iq:"ye eg",ye:"eg iq",ps:"jo sd",jo:"ps",sd:"ps",us:"lr my",lr:"us my",my:"us lr",no:"is",is:"no",dk:"ch",ch:"dk",qa:"bh",bh:"qa",sv:"ni hn",ni:"sv hn",hn:"sv ni",gh:"bo",bo:"gh lt",lt:"bo mm",mm:"lt",ht:"li",li:"ht",be:"de",de:"be",th:"cr",cr:"th",ae:"kw",kw:"ae",se:"fi",fi:"se",ar:"uy",uy:"ar",cz:"pl",cl:"cz",kp:"la",ss:"ke",ke:"ss",ga:"sl",sl:"ga"};
+
+const C=RAW.trim().split("\n").map(l=>{const [c,n,al,cap,r,...m]=l.trim().split(";");return{c,n,al:al?al.split("|"):[],cap:cap.split("|"),r,m:m.join(";")}});
+const BY=Object.fromEntries(C.map(x=>[x.c,x]));
+const flag=c=>String.fromCodePoint(...c.toUpperCase().split("").map(ch=>0x1F1E6+ch.charCodeAt(0)-65));
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'`\-.,]/g," ").replace(/\bst\b/g,"saint").replace(/\bste\b/g,"sainte").replace(/^(le|la|les|l|the)\s+/,"").replace(/\s+/g," ").trim();
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const ALLN=new Map();C.forEach(x=>[x.n,...x.al].forEach(n=>ALLN.set(norm(n),x.c)));
+
+const $=id=>document.getElementById(id);
+const KEY="quiz-drapeaux-v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
+const S={mode:saved.mode||"type",reg:saved.reg||"all",best:saved.best||0,stats:saved.stats||{},streak:0,turn:0,n:0,cur:null,state:"ask",hint:0,queue:[],recent:[],hist:[],repReg:"all",open:null};
+// ---- Comptes (Supabase + Discord) ----
+const CFG=window.QUIZ_CONFIG||{};
+let sb=null;
+try{if(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY&&window.supabase)sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true}})}catch(e){sb=null}
+let user=null,cloudReady=false,pushT=null;
+const guest=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){return{}}};
+const uname=u=>{const m=u.user_metadata||{};return m.custom_claims?.global_name||m.full_name||m.name||m.user_name||"Joueur"};
+const uavatar=u=>{const a=(u.user_metadata||{}).avatar_url||"";return /^https:\/\//.test(a)?a:""};
+const setSync=t=>{const el=$("sync");if(el)el.textContent=t};
+const save=()=>{
+  try{const o=guest();o.mode=S.mode;o.reg=S.reg;if(!user){o.best=S.best;o.stats=S.stats}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+  if(user&&cloudReady){clearTimeout(pushT);setSync("Sauvegarde…");pushT=setTimeout(push,1200)}
+};
+async function push(){
+  pushT=null;if(!sb||!user||!cloudReady)return;
+  const {error}=await sb.from("players").upsert({id:user.id,username:uname(user),avatar:uavatar(user),best:S.best,stats:S.stats,updated_at:new Date().toISOString()});
+  setSync(error?"Erreur de sauvegarde":"Stats synchronisées");
+}
+async function onUser(u){
+  if((u?.id||null)===(user?.id||null))return;
+  if(pushT){clearTimeout(pushT);await push()}
+  user=u||null;cloudReady=false;
+  S.streak=0;S.hist=[];S.queue=[];
+  if(user){
+    renderWho();setSync("Chargement…");
+    const {data,error}=await sb.from("players").select("best,stats").eq("id",user.id).maybeSingle();
+    if(error){setSync("Erreur de chargement : stats non sauvegardées");S.stats={};S.best=0}
+    else{
+      cloudReady=true;
+      if(data){S.stats=data.stats||{};S.best=data.best||0;setSync("Stats synchronisées")}
+      else{const g=guest();S.stats=g.stats||{};S.best=g.best||0;await push()}
+    }
+  }else{const g=guest();S.stats=g.stats||{};S.best=g.best||0}
+  renderWho();side();
+  if(location.hash==="#repertoire")renderRep();
+  if(location.hash==="#classement")renderLb();
+}
+function renderWho(){
+  const w=$("who");
+  $("space").textContent=user?`Espace de ${uname(user)} : tes stats te suivent sur tous tes appareils.`:sb?"Mode invité : stats gardées dans ce navigateur. Connecte-toi pour avoir ton espace.":"Stats gardées dans ce navigateur.";
+  if(!sb){w.innerHTML="";return}
+  if(!user){w.innerHTML=`<button type="button" class="discord" id="login">Se connecter avec Discord</button>`;return}
+  const av=uavatar(user);
+  w.innerHTML=`${av?`<img src="${esc(av)}" alt="">`:""}<div><b>${esc(uname(user))}</b><span id="sync"></span></div><button type="button" id="logout">Déconnexion</button>`;
+}
+async function renderLb(){
+  const el=$("lb");
+  if(!sb){el.innerHTML=`<p class="empty">Le classement s'affichera quand le site sera relié à Supabase (voir GUIDE.md).</p>`;return}
+  el.innerHTML=`<p class="small">Chargement du classement…</p>`;
+  const {data,error}=await sb.rpc("get_leaderboard");
+  if(error){el.innerHTML=`<p class="empty">Impossible de charger le classement pour le moment.</p>`;return}
+  if(!data||!data.length){el.innerHTML=`<p class="empty">Personne n'a encore de record. Connecte-toi et lance une série !</p>`;return}
+  const me=user?uname(user):null;
+  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="n">#</th><th>Joueur</th><th class="n">Record</th><th class="n">Réussite</th><th class="n">Réponses</th></tr></thead><tbody>${data.map((r,i)=>{const t=Number(r.total)||0,ok=Number(r.ok)||0;const av=/^https:\/\//.test(r.avatar||"")?r.avatar:"";return`<tr class="${me&&r.username===me?"me":""}"><td class="n">${i+1}</td><td><span class="p">${av?`<img src="${esc(av)}" alt="">`:""}${esc(r.username||"Joueur")}</span></td><td class="n"><b>${Number(r.best)||0}</b></td><td class="n">${t?Math.round(100*ok/t)+" %":"–"}</td><td class="n">${t}</td></tr>`}).join("")}</tbody></table></div>`;
+}
+$("who").addEventListener("click",async e=>{
+  if(e.target.id==="login"){e.target.disabled=true;e.target.textContent="Redirection vers Discord…";
+    const {error}=await sb.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}});
+    if(error){e.target.disabled=false;e.target.textContent="Échec, réessayer"}}
+  if(e.target.id==="logout"){if(pushT){clearTimeout(pushT);await push()}await sb.auth.signOut()}
+});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&pushT){clearTimeout(pushT);push()}});
+
+function pool(){return C.filter(x=>S.reg==="all"||x.r===S.reg)}
+function pick(){
+  const P=pool();S.turn++;
+  const qi=S.queue.findIndex(q=>q.due<=S.turn&&P.some(x=>x.c===q.c)&&q.c!==S.cur?.c);
+  if(qi>=0){const c=S.queue[qi].c;S.queue.splice(qi,1);return BY[c]}
+  const keep=Math.min(25,Math.floor(P.length/2));
+  const cand=P.filter(x=>!S.recent.slice(-keep).includes(x.c));
+  const w=cand.map(x=>{const s=S.stats[x.c]||[0,0];return 1+2*s[1]/(s[0]+1)+(s[0]+s[1]===0?.6:0)-Math.min(s[0],4)*.15});
+  let t=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<cand.length;i++){t-=w[i];if(t<=0)return cand[i]}
+  return cand[cand.length-1]||P[0];
+}
+function pattern(){
+  const n=S.cur.n;if(!S.hint){$("pattern").textContent="";return}
+  let k=0,h="";
+  for(const ch of n){if(/[\s\-']/.test(ch)){h+=ch===" "?"  ":ch;continue}h+=k<S.hint?"<em>"+esc(ch.toUpperCase())+"</em>":"_";h+=" ";k++}
+  $("pattern").innerHTML=h;
+}
+function letters(){return S.cur.n.replace(/[\s\-']/g,"").length}
+function ask(){
+  S.cur=pick();S.recent.push(S.cur.c);if(S.recent.length>60)S.recent.shift();
+  S.state="ask";S.hint=0;S.n++;
+  $("q-flag").textContent=flag(S.cur.c);
+  $("q-num").textContent="Question "+S.n;
+  $("q-reg").textContent=S.reg==="all"?"Tous les continents":REG[S.reg];
+  $("fb").hidden=true;$("helpers").hidden=false;
+  $("hint").textContent="Indice : première lettre";$("hint").disabled=false;
+  pattern();
+  $("stage").classList.add("pop");setTimeout(()=>$("stage").classList.remove("pop"),250);
+  if(S.mode==="type"){$("ans-type").hidden=false;$("ans-qcm").hidden=true;$("answer").value="";$("answer").disabled=false;$("go").disabled=false;$("answer").focus({preventScroll:true})}
+  else{$("ans-type").hidden=true;$("ans-qcm").hidden=false;renderChoices()}
+}
+function renderChoices(){
+  const P=pool(),c=S.cur;
+  const sim=(SIM[c.c]||"").split(" ").filter(x=>x&&BY[x]);
+  const same=P.filter(x=>x.r===c.r&&x.c!==c.c&&!sim.includes(x.c)).sort(()=>Math.random()-.5).map(x=>x.c);
+  const other=C.filter(x=>x.c!==c.c).sort(()=>Math.random()-.5).map(x=>x.c);
+  const opts=[...new Set([...sim.slice(0,2),...same,...other])].slice(0,3).concat(c.c).sort(()=>Math.random()-.5);
+  S.opts=opts;
+  $("ans-qcm").innerHTML=opts.map((o,i)=>`<button type="button" data-c="${o}"><kbd>${i+1}</kbd>${esc(BY[o].n)}</button>`).join("");
+}
+function check(v){
+  const a=norm(v);if(!a)return null;
+  const names=[S.cur.n,...S.cur.al].map(norm);
+  if(names.includes(a))return true;
+  const other=ALLN.get(a);if(other&&other!==S.cur.c)return false;
+  const tol=a.length<=4?0:a.length<=8?1:2;
+  return names.some(n=>lev(a,n)<=tol);
+}
+function answer(ok,given){
+  if(S.state!=="ask")return;
+  S.state="done";
+  const c=S.cur,s=S.stats[c.c]||[0,0];
+  if(ok){s[0]++;S.streak++;if(S.streak>S.best)S.best=S.streak}
+  else{s[1]++;S.streak=0;S.queue.push({c:c.c,due:S.turn+4+Math.floor(Math.random()*4)})}
+  S.stats[c.c]=s;save();
+  S.hist.unshift({c:c.c,ok,h:S.hint>0});S.hist=S.hist.slice(0,8);
+  $("helpers").hidden=true;$("answer").disabled=true;$("go").disabled=true;
+  if(S.mode==="qcm")[...$("ans-qcm").children].forEach(b=>{b.disabled=true;if(b.dataset.c===c.c)b.classList.add("good");else if(b.dataset.c===given)b.classList.add("bad")});
+  const sim=(SIM[c.c]||"").split(" ").filter(x=>x&&BY[x]);
+  const giv=S.mode==="type"&&given&&!ok?`Tu as répondu « ${esc(given)} ». `:"";
+  const verdict=ok?(S.hint?"Juste, avec indice":"Juste !"):(given===null?"Pas de souci, voici la réponse":"Raté");
+  const fb=$("fb");fb.className="fb "+(ok?"ok":"ko");
+  fb.innerHTML=`<div class="verdict">${verdict}</div><h2>${esc(c.n)}</h2><div class="cap">${giv}Capitale : ${esc(c.cap.join(" / "))} · ${REG[c.r]}</div>
+  <p class="memo"><b>Pour retenir</b>${esc(c.m)}</p>
+  ${sim.length?`<div class="sim"><span class="small">À ne pas confondre avec :</span>${sim.map(x=>`<span><span class="flag">${flag(x)}</span>${esc(BY[x].n)}</span>`).join("")}</div>`:""}
+  <button type="button" class="primary next" id="next">Drapeau suivant (Entrée)</button>`;
+  fb.hidden=false;
+  if(!ok&&given!==null)$("qcard").classList.add("shake");
+  setTimeout(()=>$("qcard").classList.remove("shake"),400);
+  $("next").focus({preventScroll:true});
+  side();
+}
+function side(){
+  $("k-streak").textContent=S.streak;$("k-best").textContent=S.best;
+  const P=pool();let ok=0,ko=0,seen=0,master=0;
+  P.forEach(x=>{const s=S.stats[x.c];if(s){ok+=s[0];ko+=s[1];seen++;if(s[0]>s[1])master++}});
+  $("k-rate").textContent=ok+ko?Math.round(100*ok/(ok+ko))+" %":"–";
+  $("prog").textContent=`${master} drapeaux maîtrisés sur ${P.length} · ${seen} déjà vus`;
+  $("progbar").style.width=(100*master/P.length)+"%";
+  const rev=P.filter(x=>{const s=S.stats[x.c];return s&&s[1]>=s[0]}).length;
+  $("review").textContent=rev?`${rev} drapeau${rev>1?"x":""} à revoir : ils reviendront plus souvent.`:"Aucun drapeau à revoir pour l'instant.";
+  $("hist").innerHTML=S.hist.length?S.hist.map(h=>`<li><span class="flag">${flag(h.c)}</span>${esc(BY[h.c].n)}<i class="${h.ok?"y":"n"}">${h.ok?(h.h?"✓ indice":"✓"):"✗"}</i></li>`).join(""):`<li class="small">Tes réponses s'afficheront ici.</li>`;
+}
+function segs(el,val,cb){
+  el.innerHTML=[["all","Tous"],...Object.entries(REG)].map(([k,v])=>`<button type="button" data-r="${k}" aria-pressed="${k===val}">${v}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(b)cb(b.dataset.r)};
+}
+function renderRep(){
+  const q=norm($("search").value);
+  const L=C.filter(x=>(S.repReg==="all"||x.r===S.repReg)&&(!q||norm(x.n).includes(q)||x.al.some(a=>norm(a).includes(q))||x.cap.some(a=>norm(a).includes(q)))).sort((a,b)=>a.n.localeCompare(b.n,"fr"));
+  $("repcount").textContent=`${L.length} pays · clique sur un drapeau pour voir son moyen mnémotechnique`;
+  $("grid").innerHTML=L.length?L.map(x=>{const s=S.stats[x.c];const o=S.open===x.c;return`<button type="button" class="tile${o?" open":""}" data-c="${x.c}" aria-expanded="${o}"><span class="flag">${flag(x.c)}</span><strong>${esc(x.n)}</strong><span class="small">${esc(x.cap[0])} · ${REG[x.r]}</span>${s?`<span class="sc"><span style="color:var(--ok)">✓ ${s[0]}</span> &nbsp;<span style="color:var(--ko)">✗ ${s[1]}</span></span>`:""}${o?`<p>${esc(x.m)}</p>`:""}</button>`}).join(""):`<p class="empty">Aucun pays ne correspond à cette recherche.</p>`;
+}
+function route(){
+  const h=location.hash,v=h==="#repertoire"?"rep":h==="#classement"?"lb":"quiz";
+  $("v-quiz").hidden=v!=="quiz";$("v-rep").hidden=v!=="rep";$("v-lb").hidden=v!=="lb";
+  $("tab-quiz").setAttribute("aria-current",v==="quiz"?"page":"false");
+  $("tab-rep").setAttribute("aria-current",v==="rep"?"page":"false");
+  $("tab-lb").setAttribute("aria-current",v==="lb"?"page":"false");
+  if(v==="rep")renderRep();else if(v==="lb")renderLb();else if(S.state==="ask"&&S.mode==="type")$("answer").focus({preventScroll:true});
+}
+
+$("f").addEventListener("submit",e=>{e.preventDefault();
+  if(S.state!=="ask"){ask();return}
+  const v=$("answer").value;const r=check(v);if(r===null)return;answer(r,v.trim());
+});
+$("hint").onclick=()=>{if(S.state!=="ask")return;S.hint=Math.min(S.hint+1,letters()-1);pattern();
+  $("hint").textContent=S.hint>=letters()-1?"Plus d'indice possible":"Indice : lettre suivante";$("hint").disabled=S.hint>=letters()-1;
+  if(S.mode==="type")$("answer").focus({preventScroll:true});
+};
+$("giveup").onclick=()=>answer(false,null);
+$("ans-qcm").onclick=e=>{const b=e.target.closest("button");if(!b||S.state!=="ask")return;answer(b.dataset.c===S.cur.c,b.dataset.c)};
+$("fb").onclick=e=>{if(e.target.id==="next")ask()};
+document.addEventListener("keydown",e=>{
+  if(location.hash==="#repertoire"||location.hash==="#classement")return;
+  if(S.state==="done"&&e.key==="Enter"&&e.target.id!=="next"){e.preventDefault();ask();return}
+  if(S.state==="ask"&&S.mode==="qcm"&&/^[1-4]$/.test(e.key)){const b=$("ans-qcm").children[+e.key-1];if(b)b.click()}
+});
+$("modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;save();
+  [...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));ask()};
+const setReg=r=>{S.reg=r;save();segs($("regions"),r,setReg);S.queue=[];ask();side()};
+segs($("regions"),S.reg,setReg);
+const setRep=r=>{S.repReg=r;segs($("regions2"),r,setRep);renderRep()};
+segs($("regions2"),"all",setRep);
+$("search").addEventListener("input",renderRep);
+$("grid").onclick=e=>{const b=e.target.closest(".tile");if(!b)return;S.open=S.open===b.dataset.c?null:b.dataset.c;renderRep()};
+$("resetzone").addEventListener("click",e=>{
+  const id=e.target.id;
+  if(id==="reset"){$("resetzone").innerHTML=`<div class="small">Effacer toutes les statistiques et le record ?</div><div class="confirm"><button type="button" id="rs-yes" class="primary">Oui, effacer</button><button type="button" id="rs-no">Annuler</button></div>`;return}
+  if(id==="rs-yes"){S.stats={};S.best=0;S.streak=0;S.hist=[];S.queue=[];save();side()}
+  if(id==="rs-yes"||id==="rs-no")$("resetzone").innerHTML=`<button type="button" id="reset">Remettre à zéro</button>`;
+});
+[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===S.mode));
+window.addEventListener("hashchange",route);
+renderWho();ask();side();route();
+if(sb)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onUser(session?.user||null),0)});
+}
+</script>
+</body>
+</html>
