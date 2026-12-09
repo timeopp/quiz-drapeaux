@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz Drapeaux du monde</title>
-<meta name="claude:search" content="Quiz sur les drapeaux des 196 pays du monde, en solo ou en versus. En solo : réponse directe ou QCM classés, ou entraînement avec indices. En versus : on crée une room avec un code ou un lien, on règle le temps et le nombre de questions, et les joueurs connectés avec Discord s'affrontent en direct avec un classement de la room. Chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique, avec des petits sons de bonne et mauvaise réponse.">
+<title>Geo'Quizz : le quiz des drapeaux du monde</title>
+<meta name="claude:search" content="Geo'Quizz : quiz sur les drapeaux des 196 pays du monde, en solo ou en versus. En solo : réponse directe ou QCM classés, ou entraînement avec indices. En versus : on crée une room avec un code ou un lien, on règle le temps et le nombre de questions, et les joueurs connectés avec Discord s'affrontent en direct avec un classement de la room. Chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique, avec des petits sons de bonne et mauvaise réponse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Exo+2:wght@400;500;600;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
@@ -299,7 +299,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 <body>
 <header>
   <div class="wrap">
-    <h1><a href="#quiz" id="home" title="Retour à l'accueil">Drapeaux du monde</a></h1>
+    <h1><a href="#quiz" id="home" title="Retour à l'accueil">Geo'Quizz</a></h1>
     <nav aria-label="Sections">
       <a href="#quiz" id="tab-quiz">Quiz</a>
       <a href="#repertoire" id="tab-rep">Répertoire</a>
@@ -1256,7 +1256,7 @@ function dailyEnd(fresh){
   $("de-date").textContent="du "+dayFr(D.day);
   $("de-score").textContent=`${D.correct}/${D.q.length}`;$("de-time").textContent=D.ms!=null?"en "+fmtTime(D.ms):"";
   $("de-grid").innerHTML=D.q.map((c,i)=>`<span class="${D.ans[i]?.ok?"":"n"}" title="${esc(BY[c]?.n||"")}"><span class="flag">${flag(c)}</span></span>`).join("");
-  $("de-txt").textContent=`🌍 Défi Drapeaux du ${dayFr(D.day)} : ${D.correct}/${D.q.length}${D.ms!=null?" en "+fmtTime(D.ms):""}\n${D.q.map((_,i)=>D.ans[i]?.ok?"🟩":"🟥").join("")}\n${location.origin+location.pathname}`;
+  $("de-txt").textContent=`🌍 Défi Geo'Quizz du ${dayFr(D.day)} : ${D.correct}/${D.q.length}${D.ms!=null?" en "+fmtTime(D.ms):""}\n${D.q.map((_,i)=>D.ans[i]?.ok?"🟩":"🟥").join("")}\n${location.origin+location.pathname}`;
   renderDailyLb($("de-lb"),D.day);loadMyDaily();
   if(fresh&&D.correct===D.q.length)setTimeout(()=>combo(D.correct),300);
 }
