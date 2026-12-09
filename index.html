@@ -362,6 +362,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
       <div class="seg" id="regions"></div>
     </div>
     <button type="button" class="primary go-big" id="solo-start">Lancer la partie</button>
+    <p class="err" id="solo-err"></p>
   </div>
 
   <!-- SOLO : jeu -->
@@ -616,7 +617,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 
 <section id="v-lb" hidden>
   <h2 id="lb-h">Classement solo</h2>
-  <p class="small" id="lb-p">Meilleure série de bonnes réponses d'affilée, tous continents, sans indice. L'entraînement ne compte pas. Connecte-toi avec Discord pour y apparaître.</p>
+  <p class="small" id="lb-p">Records vérifiés par le serveur. Meilleure série de bonnes réponses d'affilée, tous continents, sans indice. L'entraînement ne compte pas. Connecte-toi avec Discord pour y apparaître.</p>
   <div class="seg" id="lb-modes" style="max-width:460px;margin-top:12px">
     <button type="button" data-v="type" aria-pressed="true">Réponse directe</button>
     <button type="button" data-v="qcm" aria-pressed="false">QCM</button>
@@ -693,7 +694,7 @@ const parseBest=b=>b&&typeof b==="object"?{type:b.type||0,qcm:b.qcm||0}:{type:b|
 const S={solo:Object.assign({mode:"type",ans:"type",reg:"all"},saved.solo||{}),stats:saved.stats||{},best:parseBest(saved.best),cnt:saved.cnt||{type:[0,0],qcm:[0,0]},muted:!!saved.muted,
   vs:{p:0,w:0},vsSeen:Array.isArray(saved.vsSeen)?saved.vsSeen:[],v3:true,repView:saved.repView==="grid"?"grid":"map",
   streak:0,sess:[0,0],sessBest:0,missed:[],t0:0,recBefore:{type:0,qcm:0},review:null,recapMiss:[],turn:0,n:0,cur:null,state:"ask",hint:0,queue:[],recent:[],hist:[],repReg:"all",open:null,lbMode:"type",screen:"scr-menu"};
-const ranked=()=>S.solo.mode!=="train"&&!S.review;
+const ranked=()=>S.solo.mode!=="train"&&!S.review&&!S.lost;
 const ansMode=()=>S.review?S.review.ans:S.solo.mode==="train"?S.solo.ans:S.solo.mode;
 const region=()=>ranked()||S.review?"all":S.solo.reg;
 const fmtTime=ms=>{const t=Math.max(0,Math.round(ms/1000));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
@@ -734,6 +735,8 @@ async function onUser(u){
     else{
       cloudReady=true;
       if(data){S.stats=data.stats||{};S.best={type:data.best_type||0,qcm:data.best_qcm||0};S.cnt={type:[data.ok_type||0,data.n_type||0],qcm:[data.ok_qcm||0,data.n_qcm||0]};S.v3="vs_played" in data;S.vs={p:data.vs_played||0,w:data.vs_wins||0};setSync("Stats synchronisées")}
+      const {data:sc}=await sb.from("solo_scores").select("mode,best,ok,n").eq("user_id",user.id);
+      if(sc)sc.forEach(r=>{if(S.best[r.mode]!==undefined){S.best[r.mode]=r.best;S.cnt[r.mode]=[r.ok,r.n]}});
       else{loadGuest();await push()}
     }
   }else{loadGuest();if(V.room)leaveRoom(false)}
@@ -818,8 +821,16 @@ function soloSetup(){
 $("solo-modes").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;S.solo.mode=b.dataset.m;save();soloSetup()};
 $("train-ans").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.solo.ans=b.dataset.v;save();soloSetup()};
 $("go-solo").onclick=()=>{soloSetup();screen("scr-solo")};
-function startSolo(rv){
-  S.review=rv||null;S.streak=0;S.sess=[0,0];S.sessBest=0;S.missed=[];S.t0=Date.now();S.hist=[];S.queue=[];S.n=0;S.recBefore={...S.best};
+async function startSolo(rv){
+  S.review=rv||null;S.lost=false;S.run=null;S.nextQ=null;$("solo-err").textContent="";
+  if(ranked()&&sb&&user){
+    const b=$("solo-start");b.disabled=true;
+    const {data,error}=await sb.rpc("solo_start",{p_mode:S.solo.mode});
+    b.disabled=false;
+    if(!error&&data&&!data.error){S.run=data.run;S.nextQ=data}
+    else if(error?.code!=="PGRST202"){$("solo-err").textContent=guard(error)||"Partie classée indisponible pour le moment (connexion au serveur).";soloSetup();screen("scr-solo");return}
+  }
+  S.streak=0;S.sess=[0,0];S.sessBest=0;S.missed=[];S.t0=Date.now();S.hist=[];S.queue=[];S.n=0;S.recBefore={...S.best};
   sfx("go");if(location.hash!=="#quiz"&&!location.hash.startsWith("#room-"))location.hash="quiz";screen("scr-game");
   $("hint").hidden=ranked();
   ask();side()}
@@ -867,7 +878,8 @@ function pattern(){
   $("pattern").innerHTML=h;
 }
 function ask(){
-  S.cur=pick();S.recent.push(S.cur.c);if(S.recent.length>60)S.recent.shift();
+  const srv=S.run&&S.nextQ&&BY[S.nextQ.c]?S.nextQ:null;S.nextQ=null;
+  S.cur=srv?BY[srv.c]:pick();S.recent.push(S.cur.c);if(S.recent.length>60)S.recent.shift();
   S.state="ask";S.hint=0;S.n++;
   $("q-flag").textContent=flag(S.cur.c);
   $("q-num").textContent="Question "+S.n;
@@ -875,11 +887,25 @@ function ask(){
   $("fb").hidden=true;$("helpers").hidden=false;
   $("hint").textContent="Indice : première lettre";$("hint").disabled=false;
   pattern();
-  SB.setup(ansMode(),ansMode()==="qcm"?makeOptions(S.cur,pool()):[]);
+  SB.setup(ansMode(),ansMode()==="qcm"?(srv&&Array.isArray(srv.o)&&srv.o.length?srv.o:makeOptions(S.cur,pool())):[]);
   $("stage").classList.add("pop");setTimeout(()=>$("stage").classList.remove("pop"),250);
   SB.focus();
 }
-SB.submit=({text,code})=>{if(S.state!=="ask")return;if(code)answer(code===S.cur.c,code);else answer(checkName(text,S.cur),text)};
+SB.submit=async({text,code,skip})=>{
+  if(S.state!=="ask")return;
+  const local=()=>skip?answer(false,null):code?answer(code===S.cur.c,code):answer(checkName(text,S.cur),text);
+  if(!S.run)return local();
+  const g=skip?"?":code||guessCode(text,S.cur),run=S.run;
+  S.state="wait";SB.lockUI(null,null);$("helpers").hidden=true;
+  const {data,error}=await sb.rpc("solo_answer",{p_run:run,p_guess:g});
+  if(S.run!==run||S.state!=="wait")return;
+  if(data?.error==="trop_rapide"){S.state="ask";SB.setup(SB.mode,[...SB.qcm.children].map(b=>b.dataset.c));if(text)SB.inp.value=text;$("helpers").hidden=false;SB.focus();return}
+  S.state="ask";
+  if(error||!data||data.error){S.lost=true;S.run=null;$("g-mode").textContent=MODE_L[S.solo.mode]+" · hors classement";local();
+    $("fb").insertAdjacentHTML("afterbegin",`<p class="err" style="margin:0 0 8px">${esc(guard(error)||"Connexion au serveur perdue : la partie continue hors classement.")}</p>`);return}
+  S.srv=data;S.nextQ=data.next||null;
+  answer(data.ok,skip?null:code||text);
+};
 function answer(ok,given){
   if(S.state!=="ask")return;
   S.state="done";
@@ -887,7 +913,7 @@ function answer(ok,given){
   if(ok){s[0]++;S.streak++;S.sess[0]++}else{s[1]++;S.streak=0;S.queue.push({c:c.c,due:S.turn+4+Math.floor(Math.random()*4)});if(!S.missed.includes(c.c))S.missed.push(c.c)}
   S.sess[1]++;S.stats[c.c]=s;S.sessBest=Math.max(S.sessBest,S.streak);
   if(S.review&&ok)S.review.left.delete(c.c);
-  if(ranked()){S.cnt[m][1]++;if(ok)S.cnt[m][0]++;if(S.streak>S.best[m])S.best[m]=S.streak}
+  if(ranked()){if(S.srv){S.cnt[m]=[S.srv.tot_ok,S.srv.tot_n];S.best[m]=Math.max(S.srv.record,0);S.streak=S.srv.streak;S.sessBest=Math.max(S.sessBest,S.streak);S.srv=null}else{S.cnt[m][1]++;if(ok)S.cnt[m][0]++;if(S.streak>S.best[m])S.best[m]=S.streak}}
   save();sfx(ok?"ok":"ko");
   if(ok){burst($("q-flag"));if(S.streak%5===0)setTimeout(()=>combo(S.streak),250)}
   S.hist.unshift({c:c.c,ok,h:S.hint>0});S.hist=S.hist.slice(0,8);
@@ -908,7 +934,7 @@ function answer(ok,given){
 }
 const nextQ=()=>{if(S.review&&!S.review.left.size)showRecap();else ask()};
 $("fb").onclick=e=>{if(e.target.id==="next")nextQ()};
-$("giveup").onclick=()=>answer(false,null);
+$("giveup").onclick=()=>SB.submit({skip:true});
 $("hint").onclick=()=>{if(S.state!=="ask"||ranked())return;S.hint=Math.min(S.hint+1,letters()-1);pattern();
   const max=S.hint>=letters()-1;$("hint").textContent=max?"Plus d'indice possible":"Indice : lettre suivante";$("hint").disabled=max;SB.focus()};
 function side(){
@@ -924,7 +950,7 @@ function side(){
   $("progbar").style.width=(100*master/P.length)+"%";
   const rev=P.filter(x=>{const s=S.stats[x.c];return s&&s[1]>=s[0]}).length;
   $("review").textContent=S.review?"Révision : chaque drapeau sort de la liste dès que tu le trouves.":rev?`${rev} drapeau${rev>1?"x":""} à revoir : ils reviendront plus souvent.`:"Aucun drapeau à revoir pour l'instant.";
-  $("review-go").hidden=!rev||!!S.review;$("review-go").textContent=`S'entraîner sur ces ${rev} drapeau${rev>1?"x":""}`;
+  $("review-go").hidden=!rev||!!S.review;$("review-go").textContent=rev>1?`S'entraîner sur ces ${rev} drapeaux`:"S'entraîner sur ce drapeau";
   $("hist").innerHTML=S.hist.length?S.hist.map(h=>`<li><span class="flag">${flag(h.c)}</span>${esc(BY[h.c].n)}<i class="${h.ok?"y":"n"}">${h.ok?(h.h?"✓ indice":"✓"):"✗"}</i></li>`).join(""):`<li class="small">Tes réponses s'afficheront ici.</li>`;
 }
 $("resetzone").addEventListener("click",e=>{
@@ -1335,7 +1361,7 @@ $("lb-modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.lbMo
 async function renderLb(){
   const el=$("lb"),mode=S.lbMode;
   $("lb-h").textContent=mode==="daily"?"Classement du défi du jour":"Classement solo";
-  $("lb-p").textContent=mode==="daily"?"Les mêmes 10 drapeaux pour tout le monde. Classé au nombre de bonnes réponses, puis au temps.":"Meilleure série de bonnes réponses d'affilée, tous continents, sans indice. L'entraînement ne compte pas. Connecte-toi avec Discord pour y apparaître.";
+  $("lb-p").textContent=mode==="daily"?"Les mêmes 10 drapeaux pour tout le monde. Classé au nombre de bonnes réponses, puis au temps.":"Records vérifiés par le serveur. Meilleure série de bonnes réponses d'affilée, tous continents, sans indice. L'entraînement ne compte pas. Connecte-toi avec Discord pour y apparaître.";
   if(mode==="daily"){renderDailyLb(el,null);return}
   if(!sb){el.innerHTML=`<p class="empty">Le classement s'affichera quand le site sera relié à Supabase.</p>`;return}
   el.innerHTML=`<p class="small" style="margin-top:14px">Chargement du classement…</p>`;
