@@ -707,6 +707,7 @@ const guest=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catc
 const uname=u=>{const m=u.user_metadata||{};return m.custom_claims?.global_name||m.full_name||m.name||m.user_name||"Joueur"};
 const uavatar=u=>{const a=(u.user_metadata||{}).avatar_url||"";return /^https:\/\//.test(a)?a:""};
 const avImg=a=>/^https:\/\//.test(a||"")?`<img src="${esc(a)}" alt="">`:`<span class="av"></span>`;
+const guard=e=>{const m=e?.message||"";return /banni/.test(m)?"Ton compte est suspendu.":/rate_limit/.test(m)?"Trop d'actions d'affilée : attends quelques minutes.":/room_pleine/.test(m)?"Cette room est pleine (50 joueurs).":/trop_rapide|record_suspect|versus_suspect|stats_/.test(m)?"Sauvegarde refusée par le serveur (activité inhabituelle).":null};
 const setSync=t=>{syncText=t;const el=$("sync");if(el)el.textContent=t};
 function save(){
   try{const o=guest();o.solo=S.solo;o.muted=S.muted;o.vsSeen=S.vsSeen;o.repView=S.repView;if(!user){o.stats=S.stats;o.best=S.best;o.cnt=S.cnt}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
@@ -719,7 +720,7 @@ async function push(){
   if(S.v3){row.vs_played=S.vs.p;row.vs_wins=S.vs.w}
   let {error}=await sb.from("players").upsert(row);
   if(error&&S.v3&&/vs_/.test(error.message||"")){S.v3=false;delete row.vs_played;delete row.vs_wins;({error}=await sb.from("players").upsert(row))}
-  setSync(error?"Erreur de sauvegarde":"Stats synchronisées");
+  setSync(error?(guard(error)||"Erreur de sauvegarde"):"Stats synchronisées");
 }
 function loadGuest(){const g=guest();S.stats=g.stats||{};S.best=parseBest(g.best);S.cnt=g.cnt||{type:[0,0],qcm:[0,0]}}
 async function onUser(u){
@@ -967,7 +968,7 @@ $("vs-create").onclick=async()=>{
   if(!needUser()||V.busy)return;V.busy=true;$("vs-create").disabled=true;$("vs-err").textContent="";
   try{
     await joinRoom(await createRoom(VS));
-  }catch(err){$("vs-err").textContent="Impossible de créer la room. Vérifie que le script SQL v2 a bien été lancé dans Supabase."}
+  }catch(err){$("vs-err").textContent=guard(err)||"Impossible de créer la room pour le moment."}
   V.busy=false;$("vs-create").disabled=false;
 };
 async function syncClock(){try{const t0=Date.now();const {data}=await sb.rpc("server_now");const t1=Date.now();if(data)V.offset=new Date(data).getTime()-(t0+t1)/2}catch(e){}}
@@ -980,7 +981,7 @@ async function joinRoom(code){
   const {data:room,error}=await sb.from("rooms").select("*").eq("code",code).maybeSingle();
   if(error||!room){menuInfo(error?"Impossible de joindre la room (script SQL v2 lancé ?).":`La room ${code} n'existe pas ou a expiré.`);screen("scr-menu");if(location.hash.startsWith("#room-"))location.hash="quiz";return}
   const {error:e2}=await sb.from("room_players").upsert({room_code:code,user_id:user.id,username:uname(user),avatar:uavatar(user)},{onConflict:"room_code,user_id",ignoreDuplicates:true});
-  if(e2){menuInfo("Impossible de rejoindre cette room.");screen("scr-menu");return}
+  if(e2){menuInfo(guard(e2)||"Impossible de rejoindre cette room.");screen("scr-menu");return}
   Object.assign(V,{room,players:[],q:-1,phase:"",answered:{},ended:false,lastTick:0});
   if(location.hash!=="#room-"+code)location.hash="room-"+code;
   await syncClock();
@@ -1093,7 +1094,7 @@ VB.submit=async({text,code})=>{
   const {data,error}=await sb.rpc("answer_room",{p_code:r.code,p_q:q,p_guess:guess});
   if(V.q!==q)return;
   if(error||!data||data.error){
-    const why=data?.error==="temps"?"Trop tard, le temps est écoulé.":data?.error==="deja"?"Tu as déjà répondu à cette question.":"Réponse non enregistrée (problème de connexion).";
+    const why=data?.error==="temps"?"Trop tard, le temps est écoulé.":data?.error==="deja"?"Tu as déjà répondu à cette question.":guard(error)||"Réponse non enregistrée (problème de connexion).";
     V.answered[q]={ok:false,p:0,err:true};showVfb("ko","Oups",why);return}
   V.answered[q]={ok:data.ok,p:data.points};
   sfx(data.ok?"ok":"ko");if(data.ok)burst($("vq-flag"));
@@ -1145,7 +1146,7 @@ $("ve-rematch").onclick=async()=>{
     if(error||!nx){await sb.from("rooms").delete().eq("code",code);throw error||new Error("rematch")}
     if(nx!==code)await sb.from("rooms").delete().eq("code",code);
     await joinRoom(nx);
-  }catch(e){$("ve-err").textContent="Revanche impossible pour le moment (script SQL v3 lancé dans Supabase ?)."}
+  }catch(e){$("ve-err").textContent=guard(e)||"Revanche impossible pour le moment."}
   V.busy=false;btn.disabled=false;
 };
 function renderEnd(){
@@ -1186,7 +1187,7 @@ $("go-daily").onclick=async()=>{
   if(D.busy)return;D.busy=true;$("daily-st").textContent="Chargement…";
   const {data,error}=await sb.rpc("daily_start",{p_username:uname(user),p_avatar:uavatar(user)});
   D.busy=false;
-  if(error||!data||data.error){dailyCard();menuInfo("Le défi du jour n'est pas encore activé : il faut lancer le script SQL v3 dans Supabase.");return}
+  if(error||!data||data.error){dailyCard();menuInfo(guard(error)||"Le défi du jour est indisponible pour le moment.");return}
   await syncClock();
   Object.assign(D,{day:data.day,q:data.questions||[],ans:data.answers||{},start:new Date(data.started_at).getTime(),done:!!data.finished,ms:data.ms,correct:data.correct||0});
   if(D.done){dailyEnd(false);return}
@@ -1210,7 +1211,7 @@ async function dAnswer(g,text){
   const {data,error}=await sb.rpc("daily_answer",{p_day:D.day,p_q:i,p_guess:g});
   const fb=$("dfb");
   if(error||!data||data.error){
-    D.state="done";fb.className="fb ko";fb.innerHTML=`<div class="verdict">Oups</div><div>${data?.error==="deja"||data?.error==="fini"?"Cette réponse était déjà enregistrée.":"Réponse non enregistrée (problème de connexion)."}</div><button type="button" class="primary next" id="dnext">Continuer</button>`;
+    D.state="done";fb.className="fb ko";fb.innerHTML=`<div class="verdict">Oups</div><div>${data?.error==="deja"||data?.error==="fini"?"Cette réponse était déjà enregistrée.":guard(error)||"Réponse non enregistrée (problème de connexion)."}</div><button type="button" class="primary next" id="dnext">Continuer</button>`;
     fb.hidden=false;if(data?.error==="deja")D.ans[i]=D.ans[i]||{ok:false};return}
   D.ans[i]={ok:data.ok,g};D.correct=data.correct;if(data.done){D.done=true;D.ms=data.ms}
   sfx(data.ok?"ok":"ko");if(data.ok)burst($("dq-flag"));else{$("dcard").classList.add("shake");setTimeout(()=>$("dcard").classList.remove("shake"),400)}
