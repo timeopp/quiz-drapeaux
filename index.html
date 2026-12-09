@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Drapeaux du monde</title>
-<meta name="claude:search" content="Quiz infini sur les drapeaux des 196 pays du monde, avec un répertoire consultable par continent. On tape le nom du pays ou on choisit parmi quatre propositions, on peut demander la première lettre en indice, et chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique. Connexion avec Discord pour garder ses stats et son record, et classement des joueurs. Ressemble à une application de flashcards ou de révision de géographie.">
+<meta name="claude:search" content="Quiz sur les drapeaux des 196 pays du monde, en solo ou en versus. En solo : réponse directe ou QCM classés, ou entraînement avec indices. En versus : on crée une room avec un code ou un lien, on règle le temps et le nombre de questions, et les joueurs connectés avec Discord s'affrontent en direct avec un classement de la room. Chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique, avec des petits sons de bonne et mauvaise réponse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday : outil de révision, clair et vif
-   IDEA une carte de révision posée sous un mât, comme un jeu de flashcards d'atlas
-   PICTURE le drapeau lui-même, en très grand, au centre du premier écran
+/* VOICE everyday : jeu de révision, clair et vif
+   IDEA une carte de révision posée sous un mât, comme un jeu de flashcards d'atlas ; en versus, un plateau de jeu télévisé
+   PICTURE le drapeau lui-même, en très grand, au centre de l'écran de jeu
    COLOUR blanc pur, encre presque noire, bandeau bleu cobalt, jaune signal pour l'indice, vert/rouge pour juste/faux
    TYPE Archivo 800 pour les titres + Archivo pour le texte
-   LAYOUT laptop : carte du quiz à gauche, panneau réglages/historique à droite ; téléphone : titre, drapeau, saisie, puis le reste */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1020);--ink:light-dark(#111318,#eef0f8);--mute:light-dark(#5b6070,#a4a9bd);--panel:light-dark(#f3f5fb,#171b2f);--line:light-dark(#dfe3ee,#2a3050);--brand:light-dark(#1638d0,#2440c9);--brandink:#ffffff;--hint:#ffcc1a;--ok:light-dark(#0e8a4a,#3ccf7f);--ko:light-dark(#cf2338,#ff6577);--okbg:light-dark(#e6f6ed,#12301f);--kobg:light-dark(#fdeaec,#3a1720)}
+   LAYOUT laptop : carte de jeu à gauche, panneau partie/classement à droite ; téléphone : drapeau, réponse, puis le reste */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1020);--ink:light-dark(#111318,#eef0f8);--mute:light-dark(#5b6070,#a4a9bd);--panel:light-dark(#f3f5fb,#171b2f);--line:light-dark(#dfe3ee,#2a3050);--brand:light-dark(#1638d0,#2440c9);--hint:#ffcc1a;--ok:light-dark(#0e8a4a,#3ccf7f);--ko:light-dark(#cf2338,#ff6577);--okbg:light-dark(#e6f6ed,#12301f);--kobg:light-dark(#fdeaec,#3a1720);--selbg:light-dark(#e4e9ff,#1d2a6b)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,48 +24,62 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .flag{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;line-height:1;font-weight:400}
-header{background:var(--brand);color:var(--brandink);padding-top:env(safe-area-inset-top,0px)}
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding-block:22px}
-h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;flex:1 1 260px}
+header{background:var(--brand);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding-block:20px}
+h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;flex:1 1 240px}
+h2{margin:0 0 6px;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1}
+h3{margin:0 0 8px;font-size:16px}
 nav{display:flex;gap:6px;background:rgba(255,255,255,.14);padding:4px;border-radius:12px}
-nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 16px;border-radius:9px;min-height:40px;display:flex;align-items:center}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:9px;min-height:40px;display:flex;align-items:center}
 nav a[aria-current=page]{background:#fff;color:#1638d0}
-.kpis{display:flex;gap:22px}
-.kpi b{display:block;font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.kpi span{font-size:13px;opacity:.85}
+.snd{display:flex;align-items:center;gap:6px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55);min-height:40px;padding:6px 12px}
+.snd svg{width:18px;height:18px}
+.who{display:flex;align-items:center;gap:10px}
+.who img{border-radius:50%;width:36px;height:36px;flex:none}
+.who b{display:block;font-size:15px;line-height:1.2}
+.who span{font-size:13px;opacity:.85}
+.who button{min-height:40px;padding:6px 12px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.who .discord{background:#fff;color:#4752c4;border-color:#fff}
 main{padding-block:28px 56px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
 .quiz{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
 @media(min-width:900px){.quiz{grid-template-columns:minmax(0,1fr) 320px}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+aside{display:grid;gap:16px;align-content:start}
 .meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px}
 .stage{display:grid;place-items:center;height:clamp(150px,26vw,250px);margin:8px 0 4px}
 .stage .flag{font-size:clamp(130px,24vw,230px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.18));transition:transform .25s}
 .stage.pop .flag{transform:scale(1.04)}
-.pattern{text-align:center;font-size:24px;font-weight:800;letter-spacing:.18em;min-height:36px;color:var(--ink);white-space:pre-wrap}
+.count{font-size:clamp(90px,16vw,150px);font-weight:800;color:var(--brand)}
+.pattern{text-align:center;font-size:24px;font-weight:800;letter-spacing:.18em;min-height:36px;white-space:pre-wrap}
 .pattern em{font-style:normal;background:var(--hint);color:#111;border-radius:6px;padding:0 4px}
-form{display:flex;gap:10px;margin-top:10px}
+.ansbox{margin-top:10px;display:grid;gap:10px}
+.arow{display:flex;gap:10px}
+.arow .primary{flex:none}
+.ansbox.q .arow .primary{flex:1}
 input[type=text],input[type=search]{flex:1;font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
 input:focus{outline:none;border-color:var(--brand)}
-button{font:inherit;font-weight:600;border-radius:12px;border:2px solid transparent;padding:10px 16px;min-height:46px;cursor:pointer;background:var(--bg);color:var(--ink);border-color:var(--line)}
-button:hover{border-color:var(--brand)}
+button{font:inherit;font-weight:600;border-radius:12px;border:2px solid var(--line);padding:10px 16px;min-height:46px;cursor:pointer;background:var(--bg);color:var(--ink)}
+button:hover:not(:disabled){border-color:var(--brand)}
+button:disabled{opacity:.55;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid var(--hint);outline-offset:2px}
 .primary{background:var(--brand);color:#fff;border-color:var(--brand)}
 .hintbtn{background:var(--hint);color:#111;border-color:var(--hint)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .row button{flex:1 1 180px}
-.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .choices button{text-align:left;font-size:17px;min-height:56px}
 .choices button kbd{font:inherit;font-size:13px;color:var(--mute);margin-right:8px}
-.choices button.good{background:var(--okbg);border-color:var(--ok)}
-.choices button.bad{background:var(--kobg);border-color:var(--ko)}
-.fb{margin-top:16px;border-radius:14px;padding:16px 18px;border:2px solid}
+.choices button.sel{background:var(--selbg);border-color:var(--brand)}
+.choices button.good{background:var(--okbg);border-color:var(--ok);opacity:1}
+.choices button.bad{background:var(--kobg);border-color:var(--ko);opacity:1}
+.fb{margin-top:16px;border-radius:14px;padding:16px 18px;border:2px solid var(--line)}
 .fb.ok{background:var(--okbg);border-color:var(--ok)}
 .fb.ko{background:var(--kobg);border-color:var(--ko)}
-.fb h2{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
-.fb .verdict{font-weight:800;font-size:15px}
+.fb h2{margin:0;font-size:28px}
+.verdict{font-weight:800;font-size:15px}
 .fb.ok .verdict{color:var(--ok)}
 .fb.ko .verdict{color:var(--ko)}
-.fb .cap{color:var(--mute);margin:2px 0 10px}
+.cap{color:var(--mute);margin:2px 0 10px}
 .memo{margin:0;padding-left:14px;border-left:4px solid var(--hint)}
 .memo b{display:block;font-size:14px}
 .sim{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:15px}
@@ -74,19 +88,64 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hint);outline-offse
 .next{margin-top:14px;width:100%}
 .shake{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-aside{display:grid;gap:16px;align-content:start}
-aside h3{margin:0 0 8px;font-size:16px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:40px;padding:6px 12px;font-size:15px;flex:1 1 auto}
 .seg button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.kp b{display:block;font-size:28px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kp span{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;align-self:flex-start;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--selbg);color:var(--ink)}
+.tag.free{background:color-mix(in srgb,var(--hint) 35%,transparent)}
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .hist li{display:flex;align-items:center;gap:10px;font-size:15px}
 .hist .flag{font-size:24px}
 .hist i{font-style:normal;margin-left:auto;font-weight:800}
-.hist .y{color:var(--ok)}.hist .n{color:var(--ko)}
+.y{color:var(--ok)}.n{color:var(--ko)}
 .small{font-size:14px;color:var(--mute)}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 2px}
 .bar div{height:100%;background:var(--ok)}
+.tbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}
+.tbar div{height:100%;background:var(--brand);transition:width .2s linear}
+.tbar.low div{background:var(--ko)}
+.back{background:transparent;border-color:transparent;padding:6px 0;color:var(--mute);min-height:36px}
+.modes2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.bigcard{display:flex;flex-direction:column;gap:10px;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);font-weight:400}
+.bigcard .flag{font-size:52px;letter-spacing:6px}
+.bigcard strong{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.bigcard p{margin:0;color:var(--mute)}
+button.bigcard:hover{border-color:var(--brand)}
+.joinf{display:flex;gap:10px;flex-wrap:wrap}
+.joinf input{flex:1 1 160px;text-transform:uppercase;letter-spacing:.15em;font-weight:800}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0 18px}
+.opt{display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:400;padding:16px 18px;border-radius:16px;background:var(--panel)}
+.opt strong{font-size:20px}
+.opt[aria-pressed=true]{border-color:var(--brand);background:var(--selbg)}
+.opt .small{color:var(--mute)}
+.setup{max-width:860px}
+.setup h3{margin-top:16px}
+.go-big{margin-top:22px;min-height:56px;font-size:18px;width:100%;max-width:420px}
+.err{color:var(--ko);font-weight:600;min-height:1.5em;margin:8px 0 0}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.lobby{grid-template-columns:minmax(0,1fr) 360px}}
+.code{font-size:clamp(44px,8vw,72px);font-weight:800;letter-spacing:.12em;line-height:1;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.link{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;font-size:16px}
+.plist img,.av{width:32px;height:32px;border-radius:50%;flex:none;background:var(--line)}
+.plist .sc{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plist .rk{width:2em;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.plist li.me{background:var(--selbg);border-radius:10px;padding:4px 6px;margin:0 -6px}
+.plist .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.plist .gap{justify-content:center;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;margin-top:12px;min-height:32px}
+.lbt{width:100%;border-collapse:collapse;margin-top:14px;font-size:16px}
+.lbt th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.lbt td{padding:10px;border-bottom:1px solid var(--line)}
+.lbt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbt .p{display:flex;align-items:center;gap:10px}
+.lbt img{width:30px;height:30px;border-radius:50%;flex:none}
+.lbt tr.me td{background:var(--okbg)}
+.scroll{overflow-x:auto}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
 .tools input{flex:1 1 240px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
@@ -98,24 +157,10 @@ aside h3{margin:0 0 8px;font-size:16px}
 .tile.open{grid-column:span 2;border-color:var(--brand)}
 .tile .sc{font-size:13px;font-weight:600}
 .empty{color:var(--mute);padding:30px 0}
-.who{display:flex;align-items:center;gap:10px}
-.who img{border-radius:50%;width:36px;height:36px;flex:none}
-.who b{display:block;font-size:15px;line-height:1.2}
-.who span{font-size:13px;opacity:.85}
-.who button{min-height:40px;padding:6px 12px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
-.who .discord{background:#fff;color:#4752c4;border-color:#fff}
-.lbh{margin:0;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1}
-.scroll{overflow-x:auto}
-.lbt{width:100%;border-collapse:collapse;margin-top:14px;font-size:16px}
-.lbt th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
-.lbt td{padding:10px;border-bottom:1px solid var(--line)}
-.lbt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lbt .p{display:flex;align-items:center;gap:10px}
-.lbt img{width:30px;height:30px;border-radius:50%;flex:none}
-.lbt tr.me td{background:var(--okbg)}
 .confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-@media(max-width:600px){.tile.open{grid-column:auto}.kpis{gap:16px}.choices{grid-template-columns:minmax(0,1fr)}.row button{flex:1 1 140px}}
-@media(prefers-reduced-motion:reduce){.shake{animation:none}.stage .flag{transition:none}}
+.podium{font-size:20px;margin:4px 0 0}
+@media(max-width:600px){.tile.open{grid-column:auto}.choices{grid-template-columns:minmax(0,1fr)}.row button{flex:1 1 140px}.lbt{font-size:14px}.lbt td,.lbt th{padding:8px 5px}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.stage .flag,.tbar div{transition:none}}
 </style>
 </head>
 <body>
@@ -127,29 +172,75 @@ aside h3{margin:0 0 8px;font-size:16px}
       <a href="#repertoire" id="tab-rep">Répertoire</a>
       <a href="#classement" id="tab-lb">Classement</a>
     </nav>
-    <div class="kpis">
-      <div class="kpi"><b id="k-streak">0</b><span>série</span></div>
-      <div class="kpi"><b id="k-best">0</b><span>record</span></div>
-      <div class="kpi"><b id="k-rate">–</b><span>réussite</span></div>
-    </div>
+    <button type="button" class="snd" id="snd" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="snd-w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span id="snd-t">Son</span></button>
     <div class="who" id="who"></div>
   </div>
 </header>
 
 <main class="wrap">
-  <section id="v-quiz" class="quiz">
+<section id="v-quiz">
+
+  <!-- MENU -->
+  <div id="scr-menu" class="screen">
+    <h2>Choisis ton mode de jeu</h2>
+    <p class="small">Le solo se joue à l'infini, le versus se joue à plusieurs en direct dans une room.</p>
+    <div class="modes2">
+      <button type="button" class="bigcard" id="go-solo">
+        <span class="flag" aria-hidden="true">🇯🇵🇧🇷🇨🇦</span>
+        <strong>Solo</strong>
+        <p>Réponse directe ou QCM : ta meilleure série part au classement. Ou entraînement libre avec indices et continent au choix.</p>
+        <span class="tag">2 classements</span>
+      </button>
+      <div class="bigcard">
+        <span class="flag" aria-hidden="true">🇫🇷🆚🇮🇹</span>
+        <strong>Versus</strong>
+        <p>Crée une room, partage le code ou le lien, et affrontez-vous sur les mêmes drapeaux, chrono en main. Plus tu réponds vite, plus tu marques.</p>
+        <button type="button" class="primary" id="go-create">Créer une room</button>
+        <form class="joinf" id="join-form">
+          <input type="text" id="join-code" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Code de la room">
+          <button type="submit">Rejoindre</button>
+        </form>
+        <p class="small" id="vs-need" style="font-weight:600;margin:0"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOLO : réglages -->
+  <div id="scr-solo" class="screen setup" hidden>
+    <button type="button" class="back" data-back>← Retour au menu</button>
+    <h2>Partie solo</h2>
+    <p class="small">Le record, c'est ta meilleure série de bonnes réponses d'affilée. Une erreur remet la série à zéro, mais la partie continue.</p>
+    <div class="opts" id="solo-modes">
+      <button type="button" class="opt" data-m="type"><strong>Réponse directe</strong><span>Tu tapes le nom du pays, tous continents, sans indice.</span><span class="tag">Classé</span><span class="small" id="rec-type"></span></button>
+      <button type="button" class="opt" data-m="qcm"><strong>QCM</strong><span>4 propositions, choisis puis valide. Tous continents, sans indice.</span><span class="tag">Classé</span><span class="small" id="rec-qcm"></span></button>
+      <button type="button" class="opt" data-m="train"><strong>Entraînement</strong><span>Indices (première lettre), saisie ou QCM, continent au choix.</span><span class="tag free">Hors classement</span></button>
+    </div>
+    <div id="train-opts" hidden>
+      <h3>Type de réponse</h3>
+      <div class="seg" id="train-ans">
+        <button type="button" data-v="type">Je tape le nom</button>
+        <button type="button" data-v="qcm">4 propositions (QCM)</button>
+      </div>
+      <h3>Continent</h3>
+      <div class="seg" id="regions"></div>
+    </div>
+    <button type="button" class="primary go-big" id="solo-start">Lancer la partie</button>
+  </div>
+
+  <!-- SOLO : jeu -->
+  <div id="scr-game" class="screen quiz" hidden>
     <div>
       <div class="card" id="qcard">
-        <div class="meta"><span id="q-num">Question 1</span><span id="q-reg">Tous les continents</span></div>
+        <div class="meta"><span id="q-num">Question 1</span><span id="q-reg"></span></div>
         <div class="stage" id="stage"><span class="flag" id="q-flag" role="img" aria-label="Drapeau à deviner"></span></div>
         <div class="pattern" id="pattern" aria-live="polite"></div>
-        <div id="ans-type">
-          <form id="f">
-            <input type="text" id="answer" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nom du pays…" aria-label="Nom du pays">
-            <button class="primary" type="submit" id="go">Valider</button>
-          </form>
-        </div>
-        <div id="ans-qcm" class="choices" hidden></div>
+        <form class="ansbox" id="sf">
+          <div class="choices" id="sqcm" hidden></div>
+          <div class="arow">
+            <input type="text" id="sin" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nom du pays…" aria-label="Nom du pays">
+            <button class="primary" type="submit" id="sgo">Valider</button>
+          </div>
+        </form>
         <div class="row" id="helpers">
           <button type="button" class="hintbtn" id="hint">Indice : première lettre</button>
           <button type="button" id="giveup">Je ne sais pas</button>
@@ -159,15 +250,13 @@ aside h3{margin:0 0 8px;font-size:16px}
     </div>
     <aside>
       <div class="card">
-        <h3>Mode de réponse</h3>
-        <div class="seg" id="modes">
-          <button type="button" data-m="type" aria-pressed="true">Je tape le nom</button>
-          <button type="button" data-m="qcm" aria-pressed="false">4 propositions</button>
+        <h3 id="g-mode">Partie</h3>
+        <div class="kp">
+          <div><b id="g-streak">0</b><span>série</span></div>
+          <div><b id="g-best">0</b><span id="g-best-l">record</span></div>
+          <div><b id="g-rate">–</b><span>réussite</span></div>
         </div>
-      </div>
-      <div class="card">
-        <h3>Continent</h3>
-        <div class="seg" id="regions"></div>
+        <button type="button" id="quit-solo" style="width:100%">Terminer la partie</button>
       </div>
       <div class="card">
         <h3>Progression</h3>
@@ -182,241 +271,148 @@ aside h3{margin:0 0 8px;font-size:16px}
         <ul class="hist" id="hist"></ul>
       </div>
     </aside>
-  </section>
+  </div>
 
-  <section id="v-rep" hidden>
-    <div class="tools">
-      <input type="search" id="search" placeholder="Chercher un pays ou une capitale…" aria-label="Chercher un pays">
-      <div class="seg" id="regions2"></div>
+  <!-- VERSUS : création -->
+  <div id="scr-vscreate" class="screen setup" hidden>
+    <button type="button" class="back" data-back>← Retour au menu</button>
+    <h2>Créer une room</h2>
+    <p class="small">Tu choisis les règles, les autres rejoignent avec le code ou le lien. Pas d'indice en versus.</p>
+    <h3>Mode de réponse</h3>
+    <div class="seg" id="vs-mode"></div>
+    <h3>Temps par question</h3>
+    <div class="seg" id="vs-time"></div>
+    <h3>Nombre de questions</h3>
+    <div class="seg" id="vs-count"></div>
+    <h3>Continent</h3>
+    <div class="seg" id="vs-reg"></div>
+    <button type="button" class="primary go-big" id="vs-create">Créer la room</button>
+    <p class="err" id="vs-err"></p>
+  </div>
+
+  <!-- VERSUS : salle d'attente -->
+  <div id="scr-lobby" class="screen lobby" hidden>
+    <div class="card">
+      <span class="small">Code de la room</span>
+      <div class="code" id="lo-code">------</div>
+      <div class="row" style="margin-top:0">
+        <button type="button" id="lo-copy-code">Copier le code</button>
+        <button type="button" id="lo-copy-link">Copier le lien</button>
+      </div>
+      <p class="link" id="lo-link"></p>
+      <p id="lo-sets"></p>
+      <button type="button" class="primary go-big" id="lo-start" hidden>Lancer la partie</button>
+      <p class="small" id="lo-wait" hidden>En attente que l'hôte lance la partie…</p>
+      <div class="row"><button type="button" id="lo-leave">Quitter la room</button></div>
     </div>
-    <p class="small" id="repcount"></p>
-    <div class="grid" id="grid"></div>
-  </section>
+    <div class="card">
+      <h3>Joueurs (<span id="lo-n">0</span>)</h3>
+      <ul class="plist" id="lo-players"></ul>
+    </div>
+  </div>
 
-  <section id="v-lb" hidden>
-    <h2 class="lbh">Classement des records</h2>
-    <p class="small">Meilleure série de bonnes réponses d'affilée, tous continents et modes confondus. Connecte-toi avec Discord pour y apparaître.</p>
-    <div id="lb"></div>
-  </section>
+  <!-- VERSUS : jeu -->
+  <div id="scr-vsgame" class="screen quiz" hidden>
+    <div>
+      <div class="card">
+        <div class="meta"><span id="vq-num">Question 1</span><span id="vq-time"></span></div>
+        <div class="tbar" id="vq-tbar"><div id="vq-bar" style="width:100%"></div></div>
+        <div class="stage"><span class="flag" id="vq-flag" role="img" aria-label="Drapeau à deviner"></span></div>
+        <form class="ansbox" id="vf">
+          <div class="choices" id="vqcm" hidden></div>
+          <div class="arow">
+            <input type="text" id="vin" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Nom du pays…" aria-label="Nom du pays">
+            <button class="primary" type="submit" id="vgo">Valider</button>
+          </div>
+        </form>
+        <div id="vfb" hidden></div>
+      </div>
+    </div>
+    <aside>
+      <div class="card">
+        <h3>Classement de la room</h3>
+        <ul class="plist" id="vr-top"></ul>
+        <details id="vr-det"><summary>Voir tous les scores (<span id="vr-n">0</span>)</summary><ul class="plist" id="vr-all" style="margin-top:10px"></ul></details>
+      </div>
+      <div class="card">
+        <p class="small" id="vr-sets" style="margin:0 0 10px"></p>
+        <button type="button" id="vr-quit" style="width:100%">Quitter la partie</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- VERSUS : résultats -->
+  <div id="scr-vsend" class="screen setup" hidden>
+    <h2>Résultats</h2>
+    <p class="podium" id="ve-me"></p>
+    <div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Points</th><th class="num">Bonnes réponses</th></tr></thead><tbody id="ve-list"></tbody></table></div>
+    <button type="button" class="primary go-big" id="ve-back">Retour au menu</button>
+  </div>
+</section>
+
+<section id="v-rep" hidden>
+  <div class="tools">
+    <input type="search" id="search" placeholder="Chercher un pays ou une capitale…" aria-label="Chercher un pays">
+    <div class="seg" id="regions2"></div>
+  </div>
+  <p class="small" id="repcount"></p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="v-lb" hidden>
+  <h2>Classement solo</h2>
+  <p class="small">Meilleure série de bonnes réponses d'affilée, tous continents, sans indice. L'entraînement ne compte pas. Connecte-toi avec Discord pour y apparaître.</p>
+  <div class="seg" id="lb-modes" style="max-width:460px;margin-top:12px">
+    <button type="button" data-v="type" aria-pressed="true">Réponse directe</button>
+    <button type="button" data-v="qcm" aria-pressed="false">QCM</button>
+  </div>
+  <div id="lb"></div>
+</section>
 </main>
 
+<script src="data.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const REG={E:"Europe",S:"Asie",A:"Afrique",N:"Amériques",O:"Océanie"};
-// code ; nom ; autres noms acceptés ; capitale ; continent ; mémotechnique
-const RAW=`al;Albanie;;Tirana;E;Aigle noir à deux têtes sur fond rouge. En albanais le pays s'appelle Shqipëria, « le pays des aigles ».
-ad;Andorre;;Andorre-la-Vieille;E;Bleu-jaune-rouge vertical avec un blason au centre. Andorre a deux co-princes, un français et un espagnol : bleu-rouge de la France + jaune-rouge de l'Espagne. Le blason la distingue de la Roumanie et du Tchad.
-at;Autriche;;Vienne;E;Rouge-blanc-rouge horizontal. Légende : la tunique blanche du duc Léopold fut entièrement tachée de sang, sauf sous sa ceinture. Le Liban a les mêmes bandes avec un cèdre, la Lettonie un rouge plus foncé.
-by;Biélorussie;Belarus;Minsk;E;Rouge (large) et vert horizontal, avec une bande de broderie rouge et blanche contre le mât : la broderie traditionnelle biélorusse.
-be;Belgique;;Bruxelles;E;Noir-jaune-rouge en bandes verticales. Mêmes couleurs que l'Allemagne mais debout : « la Belgique est debout, l'Allemagne est couchée ».
-ba;Bosnie-Herzégovine;Bosnie;Sarajevo;E;Fond bleu, grand triangle jaune et une diagonale d'étoiles blanches. Le triangle évoque la forme du pays, les étoiles et le bleu rappellent l'Europe.
-bg;Bulgarie;;Sofia;E;Blanc-vert-rouge horizontal. B comme Bulgarie, B comme Blanc en haut. La Hongrie a le rouge en haut.
-hr;Croatie;;Zagreb;E;Rouge-blanc-bleu horizontal avec un damier rouge et blanc au centre (la šahovnica), comme le maillot de l'équipe de foot.
-cy;Chypre;;Nicosie;E;Fond blanc avec la silhouette de l'île en orange cuivré et deux rameaux d'olivier. Chypre vient du mot cuivre (cuprum), d'où la couleur de l'île.
-cz;Tchéquie;République tchèque;Prague;E;Blanc en haut, rouge en bas et un triangle bleu à gauche. C'est la Pologne à laquelle on a ajouté un triangle bleu.
-dk;Danemark;;Copenhague;E;Croix blanche décalée vers le mât sur fond rouge. Le Dannebrog, plus vieux drapeau national, tombé du ciel en 1219 selon la légende. La Suisse a une croix centrée sur un drapeau carré.
-ee;Estonie;;Tallinn;E;Bleu-noir-blanc horizontal : le ciel bleu, la terre noire, la neige blanche. Lu de haut en bas comme un paysage.
-fi;Finlande;;Helsinki;E;Croix bleue sur fond blanc : les lacs bleus sur la neige blanche, au pays des mille lacs. La Suède a une croix jaune sur bleu.
-fr;France;;Paris;E;Bleu-blanc-rouge vertical, le bleu contre le mât. Le blanc du roi entre le bleu et le rouge de Paris.
-de;Allemagne;;Berlin;E;Noir-rouge-or horizontal, du plus sombre au plus clair. La Belgique a les mêmes couleurs, mais verticales.
-gr;Grèce;;Athènes;E;Neuf bandes bleues et blanches et une croix blanche sur un carré bleu. 9 bandes = 9 syllabes de la devise « Eleftheria i thanatos » (la liberté ou la mort).
-hu;Hongrie;;Budapest;E;Rouge-blanc-vert horizontal : c'est l'Italie couchée. La Bulgarie a le blanc en haut.
-is;Islande;;Reykjavik;E;Croix rouge bordée de blanc sur fond bleu : le feu des volcans, la glace et l'océan. La Norvège a les mêmes couleurs, mais sur fond rouge.
-ie;Irlande;Eire;Dublin;E;Vert-blanc-orange vertical, le vert du trèfle contre le mât. La Côte d'Ivoire est l'inverse (orange contre le mât), l'Italie a du rouge au lieu de l'orange.
-it;Italie;;Rome;E;Vert-blanc-rouge vertical : basilic, mozzarella, tomate, comme une pizza margherita. Le Mexique a les mêmes bandes avec un aigle.
-lv;Lettonie;;Riga;E;Rouge foncé, fine bande blanche, rouge foncé. Comme l'Autriche, mais un rouge bordeaux et un blanc tout fin.
-li;Liechtenstein;;Vaduz;E;Bleu et rouge horizontal avec une couronne dorée en haut à gauche. La couronne a été ajoutée après les JO de 1936, où l'on a découvert que le drapeau était identique à celui d'Haïti.
-lt;Lituanie;;Vilnius;E;Jaune-vert-rouge horizontal : le soleil, les forêts, le sang versé. Un feu tricolore où le vert serait au milieu.
-lu;Luxembourg;;Luxembourg;E;Rouge-blanc-bleu clair horizontal. Comme les Pays-Bas, mais avec un bleu ciel : « Lux, la lumière, éclaircit le bleu ».
-mt;Malte;;La Valette;E;Blanc et rouge vertical, avec une petite croix de Saint-Georges grise en haut à gauche, décoration offerte par le roi britannique.
-md;Moldavie;;Chișinău|Chisinau;E;Bleu-jaune-rouge vertical avec un aigle au centre : la Roumanie, sa sœur de langue, plus un aigle.
-mc;Monaco;;Monaco;E;Rouge en haut, blanc en bas : les couleurs des Grimaldi. Identique à l'Indonésie (seules les proportions changent). La Pologne est l'inverse.
-me;Monténégro;;Podgorica;E;Fond rouge avec une bordure dorée et un aigle bicéphale doré : la bordure dorée est sa signature.
-nl;Pays-Bas;Hollande;Amsterdam;E;Rouge-blanc-bleu horizontal. À l'origine la bande du haut était orange (Maison d'Orange), d'où le maillot orange. Le Luxembourg a un bleu plus clair.
-mk;Macédoine du Nord;Macédoine;Skopje;E;Un soleil jaune à 8 grands rayons sur fond rouge, qui touchent les bords du drapeau.
-no;Norvège;;Oslo;E;Croix bleue bordée de blanc sur fond rouge. « La mère des drapeaux nordiques » : on y voit le Danemark (croix blanche sur rouge) et la Finlande/Suède en bleu. L'Islande est l'inverse (fond bleu, croix rouge).
-pl;Pologne;;Varsovie;E;Blanc en haut, rouge en bas : la neige polonaise au-dessus. Monaco et l'Indonésie sont l'inverse.
-pt;Portugal;;Lisbonne;E;Vert (étroit) et rouge vertical avec une sphère armillaire dorée : l'instrument des grands navigateurs portugais.
-ro;Roumanie;;Bucarest;E;Bleu-jaune-rouge vertical, sans rien dessus. Presque identique au Tchad : le bleu roumain est plus clair. Astuce : Roumanie = Europe = bleu ciel de l'Europe.
-rs;Serbie;;Belgrade;E;Rouge-bleu-blanc horizontal avec un blason à l'aigle. C'est le drapeau russe retourné, plus un blason.
-ru;Russie;Fédération de Russie;Moscou;E;Blanc-bleu-rouge horizontal. Retiens « BBR » de haut en bas : Blanc, Bleu, Rouge. La Slovaquie et la Slovénie ajoutent un blason.
-sm;Saint-Marin;;Saint-Marin;E;Blanc et bleu ciel horizontal avec un blason aux trois tours : les trois tours du mont Titano.
-sk;Slovaquie;;Bratislava;E;Blanc-bleu-rouge avec un blason (double croix blanche sur trois collines bleues) décalé vers le mât. Slovaquie = croix double ; Slovénie = montagne Triglav.
-si;Slovénie;;Ljubljana;E;Blanc-bleu-rouge avec un petit blason en haut à gauche : le mont Triglav (3 pics) sous trois étoiles. Slovénie = montagne ; Slovaquie = double croix.
-es;Espagne;;Madrid;E;Rouge, jaune (double), rouge horizontal, avec un blason : « sangre y oro », le sang et l'or.
-se;Suède;;Stockholm;E;Croix jaune sur fond bleu : les couleurs d'IKEA. La Finlande a une croix bleue sur blanc.
-ch;Suisse;;Berne;E;Croix blanche sur fond rouge, drapeau carré. La Croix-Rouge, fondée en Suisse, a pris l'inverse : croix rouge sur blanc.
-ua;Ukraine;;Kiev|Kyiv;E;Bleu en haut, jaune en bas : le ciel bleu au-dessus des champs de blé.
-gb;Royaume-Uni;Angleterre|Grande-Bretagne|UK;Londres;E;L'Union Jack : croix rouge de l'Angleterre + croix blanche en X de l'Écosse + croix rouge en X de l'Irlande, sur bleu. On le retrouve dans le coin des drapeaux australien, néo-zélandais, fidjien, tuvaluan.
-va;Vatican;Saint-Siège|Cité du Vatican;Vatican;E;Jaune et blanc vertical, drapeau carré, avec les clés de saint Pierre : l'or et l'argent des clés du paradis.
-af;Afghanistan;;Kaboul;S;Noir-rouge-vert vertical avec l'emblème d'une mosquée au centre (drapeau de la République). Les talibans utilisent un drapeau blanc avec la profession de foi.
-am;Arménie;;Erevan;S;Rouge-bleu-orange horizontal : rouge sang, bleu ciel, orange abricot. L'abricot est le fruit emblème de l'Arménie.
-az;Azerbaïdjan;;Bakou;S;Bleu-rouge-vert horizontal avec un croissant et une étoile à 8 branches blancs : bleu turc, rouge du progrès, vert de l'islam.
-sa;Arabie saoudite;Arabie;Riyad;S;Fond vert avec la profession de foi écrite en blanc et un sabre dessous. Le seul drapeau qu'on ne met jamais en berne, à cause du texte sacré.
-bh;Bahreïn;;Manama;S;Blanc contre le mât, rouge vif à droite, séparés par 5 dents de scie (5 piliers de l'islam). Le Qatar est bordeaux avec 9 pointes.
-bd;Bangladesh;;Dacca;S;Disque rouge sur fond vert, légèrement décalé vers le mât : le soleil levant sur le Bengale verdoyant. Le Japon, c'est le disque rouge sur blanc.
-bt;Bhoutan;;Thimphou;S;Coupé en diagonale jaune et orange avec un dragon blanc. Bhoutan = « Druk Yul », le pays du Dragon-Tonnerre.
-mm;Birmanie;Myanmar;Naypyidaw;S;Jaune-vert-rouge horizontal avec une grande étoile blanche au centre. Comme la Lituanie avec une étoile.
-bn;Brunei;;Bandar Seri Begawan;S;Fond jaune barré de deux bandes diagonales blanche et noire, avec un emblème rouge. Jaune = couleur du sultan.
-kh;Cambodge;;Phnom Penh;S;Bleu-rouge-bleu horizontal avec le temple d'Angkor Vat en blanc : le seul drapeau avec un monument.
-cn;Chine;;Pékin|Beijing;S;Fond rouge avec une grande étoile jaune et 4 petites qui la regardent : le Parti et les 4 classes du peuple. Le Vietnam n'a qu'une étoile.
-kp;Corée du Nord;;Pyongyang;S;Bleu-rouge-bleu avec de fins liserés blancs et une étoile rouge dans un disque blanc côté mât.
-kr;Corée du Sud;Corée;Séoul;S;Fond blanc avec le taegeuk (yin-yang rouge et bleu) et 4 trigrammes noirs aux coins.
-ae;Émirats arabes unis;EAU|Emirats;Abou Dabi;S;Bande rouge verticale contre le mât, puis vert-blanc-noir horizontal. Le Koweït a les mêmes couleurs, avec un trapèze noir.
-ge;Géorgie;;Tbilissi;S;Fond blanc avec une grande croix rouge et 4 petites croix dans les coins : le « drapeau aux cinq croix », façon croisés.
-in;Inde;;New Delhi;S;Safran-blanc-vert horizontal avec une roue bleue à 24 rayons (chakra). Le Niger a un disque orange à la place de la roue.
-id;Indonésie;;Jakarta;S;Rouge en haut, blanc en bas. Identique à Monaco. La Pologne est l'inverse.
-iq;Irak;;Bagdad;S;Rouge-blanc-noir avec « Allahu akbar » écrit en vert au centre. Même fond que l'Égypte (aigle), le Yémen (rien) et l'ancienne Syrie (étoiles).
-ir;Iran;;Téhéran;S;Vert-blanc-rouge horizontal avec un emblème rouge au centre et l'inscription « Allahu akbar » répétée 22 fois en bordure des bandes.
-il;Israël;;Jérusalem;S;Étoile de David bleue entre deux bandes bleues sur fond blanc, comme un châle de prière (tallit).
-jp;Japon;;Tokyo;S;Disque rouge sur fond blanc : le soleil levant (Nippon = « l'origine du soleil »). Le Bangladesh est sur fond vert, les Palaos ont une lune jaune.
-jo;Jordanie;;Amman;S;Noir-blanc-vert avec un triangle rouge et une étoile blanche à 7 branches. La Palestine est la même chose sans l'étoile.
-kz;Kazakhstan;;Astana;S;Bleu ciel avec un soleil doré, un aigle des steppes et un ornement doré contre le mât.
-kg;Kirghizistan;;Bichkek;S;Fond rouge avec un soleil jaune à 40 rayons et le toit d'une yourte au centre : 40 rayons pour les 40 tribus kirghizes.
-kw;Koweït;;Koweït;S;Vert-blanc-rouge horizontal avec un trapèze noir contre le mât. Les Émirats ont une simple bande rouge verticale.
-la;Laos;;Vientiane;S;Rouge-bleu (large)-rouge avec un disque blanc : la pleine lune au-dessus du Mékong.
-lb;Liban;;Beyrouth;S;Un cèdre vert entre deux bandes rouges : le cèdre du Liban. Sans l'arbre, ce serait l'Autriche.
-my;Malaisie;;Kuala Lumpur;S;14 bandes rouges et blanches et un canton bleu avec croissant et étoile jaunes. Ressemble aux États-Unis, mais avec un croissant.
-mv;Maldives;;Malé;S;Rectangle vert avec un croissant blanc, dans un large cadre rouge : l'île au milieu de l'océan.
-mn;Mongolie;;Oulan-Bator;S;Rouge-bleu-rouge vertical avec le soyombo jaune (symbole de feu, soleil et lune) côté mât.
-np;Népal;;Katmandou;S;Le seul drapeau qui n'est pas rectangulaire : deux triangles empilés, comme deux sommets de l'Himalaya, avec la lune et le soleil.
-om;Oman;;Mascate;S;Bande rouge verticale avec l'emblème (deux sabres et une dague) puis blanc, rouge, vert horizontaux.
-uz;Ouzbékistan;;Tachkent;S;Bleu-blanc-vert avec de fins liserés rouges, un croissant et 12 étoiles en haut à gauche.
-pk;Pakistan;;Islamabad;S;Vert avec croissant et étoile blancs, et une bande blanche contre le mât pour les minorités religieuses.
-ps;Palestine;État de Palestine;Ramallah|Jérusalem-Est;S;Noir-blanc-vert horizontal avec un triangle rouge. La Jordanie ajoute une étoile blanche, le Soudan a un triangle vert.
-ph;Philippines;;Manille;S;Bleu en haut, rouge en bas, triangle blanc avec un soleil à 8 rayons et 3 étoiles. En temps de guerre, on le retourne : rouge en haut !
-qa;Qatar;;Doha;S;Bordeaux avec une bande blanche en dents de scie (9 pointes). Le Bahreïn est rouge vif avec 5 pointes.
-sg;Singapour;;Singapour;S;Rouge en haut, blanc en bas, avec un croissant et 5 étoiles blanches en haut à gauche.
-lk;Sri Lanka;;Colombo|Sri Jayawardenapura Kotte;S;Lion doré tenant un sabre sur fond bordeaux, avec deux bandes verte et orange : le lion, comme dans « Singhalais » (peuple du lion).
-sy;Syrie;;Damas;S;Depuis 2025 : vert-blanc-noir avec 3 étoiles rouges (drapeau de l'indépendance). L'ancien était rouge-blanc-noir avec 2 étoiles vertes.
-tj;Tadjikistan;;Douchanbé;S;Rouge-blanc (large)-vert avec une couronne et 7 étoiles dorées au centre.
-tw;Taïwan;;Taipei;S;Fond rouge avec un canton bleu et un soleil blanc à 12 rayons : « ciel bleu, soleil blanc, terre rouge ».
-th;Thaïlande;;Bangkok;S;Rouge-blanc-bleu (double)-blanc-rouge horizontal. Le Costa Rica a le même schéma avec le rouge au centre.
-tl;Timor oriental;Timor-Leste|Timor;Dili;S;Fond rouge avec un triangle jaune, un triangle noir et une étoile blanche côté mât.
-tm;Turkménistan;;Achgabat;S;Fond vert avec une bande verticale de 5 motifs de tapis : le pays est célèbre pour ses tapis.
-tr;Turquie;;Ankara;S;Croissant et étoile blancs sur fond rouge. La Tunisie met le croissant rouge dans un disque blanc.
-vn;Vietnam;Viêt Nam;Hanoï;S;Une étoile jaune sur fond rouge. La Chine en a cinq.
-ye;Yémen;;Sanaa;S;Rouge-blanc-noir, et rien d'autre. Le plus simple de la famille : l'Égypte a un aigle, l'Irak une inscription.
-za;Afrique du Sud;;Pretoria;A;Un Y vert couché bordé de blanc et d'or, triangle noir, rouge en haut, bleu en bas : la « nation arc-en-ciel », 6 couleurs qui se rejoignent.
-dz;Algérie;;Alger;A;Vert et blanc vertical avec un croissant et une étoile rouges au centre.
-ao;Angola;;Luanda;A;Rouge et noir horizontal avec une demi-roue dentée et une machette jaunes, qui rappellent la faucille et le marteau.
-bj;Bénin;;Porto-Novo;A;Bande verte verticale contre le mât, puis jaune et rouge horizontaux.
-bw;Botswana;;Gaborone;A;Bleu clair avec une bande noire bordée de blanc : la pluie (pula) et le zèbre.
-bf;Burkina Faso;Burkina;Ouagadougou;A;Rouge en haut, vert en bas, avec une étoile jaune au centre.
-bi;Burundi;;Gitega;A;Croix blanche en X, rouge et vert, avec un disque blanc et 3 étoiles rouges : les 3 ethnies.
-cv;Cap-Vert;;Praia;A;Fond bleu, bandes blanc-rouge-blanc et un cercle de 10 étoiles : les 10 îles de l'archipel.
-cm;Cameroun;;Yaoundé;A;Vert-rouge-jaune vertical avec une étoile jaune au centre (sur le rouge). Le Sénégal est vert-jaune-rouge avec une étoile verte.
-cf;Centrafrique;République centrafricaine|RCA;Bangui;A;4 bandes horizontales (bleu, blanc, vert, jaune) coupées par une bande rouge verticale, plus une étoile jaune : couleurs de la France + couleurs africaines.
-km;Comores;;Moroni;A;4 bandes (jaune, blanc, rouge, bleu) et un triangle vert avec un croissant et 4 étoiles : les 4 îles.
-cg;Congo;Congo-Brazzaville|République du Congo;Brazzaville;A;Une diagonale jaune entre un triangle vert et un triangle rouge. Le « petit » Congo, aux couleurs panafricaines.
-cd;RD Congo;République démocratique du Congo|RDC|Congo-Kinshasa;Kinshasa;A;Bleu ciel avec une diagonale rouge bordée de jaune et une étoile jaune en haut à gauche.
-ci;Côte d'Ivoire;;Yamoussoukro;A;Orange-blanc-vert vertical, l'orange contre le mât : la savane du nord. L'Irlande est l'inverse.
-dj;Djibouti;;Djibouti;A;Bleu ciel et vert horizontal avec un triangle blanc et une étoile rouge.
-eg;Égypte;;Le Caire;A;Rouge-blanc-noir avec l'aigle doré de Saladin au centre. Même fond que le Yémen (rien) et l'Irak (inscription).
-er;Érythrée;;Asmara;A;Grand triangle rouge pointant vers la droite avec un rameau d'olivier doré, au-dessus vert, en dessous bleu.
-sz;Eswatini;Swaziland;Mbabane;A;Bleu, jaune et large bande rouge avec un bouclier noir et blanc et deux lances : le bouclier des guerriers swazis.
-et;Éthiopie;;Addis-Abeba;A;Vert-jaune-rouge horizontal avec un disque bleu et une étoile. L'Éthiopie, jamais colonisée, a inspiré les couleurs panafricaines.
-ga;Gabon;;Libreville;A;Vert-jaune-bleu horizontal : la forêt, l'équateur, la mer. Le Gabon est traversé par l'équateur.
-gm;Gambie;;Banjul;A;Rouge-bleu-vert horizontal avec de fins liserés blancs : le fleuve Gambie (bleu) qui coupe le pays en deux.
-gh;Ghana;;Accra;A;Rouge-jaune-vert horizontal avec une étoile noire au centre : « l'étoile noire de l'Afrique ».
-gn;Guinée;;Conakry;A;Rouge-jaune-vert vertical. Le Mali est l'inverse (vert contre le mât). Astuce : Guinée → G comme Ghana, qui commence aussi par le rouge.
-gw;Guinée-Bissau;;Bissau;A;Bande rouge verticale avec une étoile noire, puis jaune et vert horizontaux.
-gq;Guinée équatoriale;;Malabo;A;Vert-blanc-rouge horizontal avec un triangle bleu et un blason avec un arbre au centre.
-ke;Kenya;;Nairobi;A;Noir-rouge-vert avec liserés blancs et un bouclier masaï avec deux lances au centre.
-ls;Lesotho;;Maseru;A;Bleu-blanc-vert horizontal avec un chapeau basotho noir au centre (le mokorotlo).
-lr;Liberia;;Monrovia;A;11 bandes rouges et blanches et un canton bleu avec une seule étoile : fondé par d'anciens esclaves américains, il copie les États-Unis.
-ly;Libye;;Tripoli;A;Rouge, noir (large), vert, avec un croissant et une étoile blancs sur le noir.
-mg;Madagascar;;Antananarivo|Tananarive;A;Bande blanche verticale contre le mât, puis rouge en haut et vert en bas.
-mw;Malawi;;Lilongwe;A;Noir-rouge-vert horizontal avec un soleil levant rouge sur la bande noire.
-ml;Mali;;Bamako;A;Vert-jaune-rouge vertical, sans rien. La Guinée est l'inverse, le Sénégal ajoute une étoile verte.
-ma;Maroc;;Rabat;A;Étoile verte à 5 branches entrelacées (sceau de Salomon) sur fond rouge.
-mu;Maurice;Île Maurice;Port-Louis;A;4 bandes horizontales : rouge, bleu, jaune, vert. Retiens « RBJV », comme un arc-en-ciel incomplet.
-mr;Mauritanie;;Nouakchott;A;Fond vert avec croissant et étoile jaunes, et deux bandes rouges en haut et en bas.
-mz;Mozambique;;Maputo;A;Le seul drapeau avec une kalachnikov, croisée avec une houe sur un livre ouvert, dans un triangle rouge.
-na;Namibie;;Windhoek;A;Diagonale rouge bordée de blanc, bleu en haut avec un soleil jaune, vert en bas.
-ne;Niger;;Niamey;A;Orange-blanc-vert horizontal avec un disque orange au centre. C'est l'Inde, mais le disque orange (le soleil) remplace la roue bleue.
-ng;Nigeria;;Abuja;A;Vert-blanc-vert vertical, sans rien. Le plus simple d'Afrique, comme le maillot des Super Eagles.
-ug;Ouganda;;Kampala;A;6 bandes noir-jaune-rouge répétées deux fois et une grue royale dans un disque blanc.
-rw;Rwanda;;Kigali;A;Bleu ciel (large), jaune, vert avec un soleil doré en haut à droite.
-st;Sao Tomé-et-Principe;Sao Tome;Sao Tomé;A;Vert-jaune-vert avec un triangle rouge et 2 étoiles noires : les 2 îles.
-sn;Sénégal;;Dakar;A;Vert-jaune-rouge vertical avec une étoile verte au centre : c'est le Mali avec une étoile.
-sc;Seychelles;;Victoria;A;5 rayons obliques qui partent du coin en bas à gauche (bleu, jaune, rouge, blanc, vert), comme un soleil qui se lève.
-sl;Sierra Leone;;Freetown;A;Vert-blanc-bleu horizontal : les collines, la justice, l'océan.
-so;Somalie;;Mogadiscio;A;Une étoile blanche sur fond bleu ciel : le bleu de l'ONU, qui a aidé à son indépendance.
-sd;Soudan;;Khartoum;A;Rouge-blanc-noir avec un triangle vert contre le mât. La Palestine a un triangle rouge.
-ss;Soudan du Sud;;Djouba;A;Noir-rouge-vert avec liserés blancs et un triangle bleu avec une étoile jaune.
-tz;Tanzanie;;Dodoma;A;Diagonale noire bordée de jaune, vert en haut, bleu en bas : le vert du Tanganyika et le bleu de Zanzibar.
-td;Tchad;;N'Djamena;A;Bleu-jaune-rouge vertical, presque identique à la Roumanie : le bleu tchadien est plus foncé (bleu nuit du désert).
-tg;Togo;;Lomé;A;5 bandes vertes et jaunes avec un carré rouge et une étoile blanche en haut à gauche.
-tn;Tunisie;;Tunis;A;Croissant et étoile rouges dans un disque blanc, sur fond rouge. La Turquie n'a pas de disque.
-zm;Zambie;;Lusaka;A;Fond vert avec un aigle orange et trois bandes rouge-noir-orange en bas à droite (côté battant, pas côté mât).
-zw;Zimbabwe;;Harare;A;7 bandes vert-jaune-rouge-noir et un triangle blanc avec l'oiseau du Zimbabwe et une étoile rouge.
-ag;Antigua-et-Barbuda;Antigua;Saint John's;N;Un V rouge, et au centre un soleil jaune qui se lève sur du noir, du bleu et du blanc : le soleil sur la mer et le sable.
-ar;Argentine;;Buenos Aires;N;Bleu ciel-blanc-bleu ciel avec le soleil de Mai au centre : le maillot de Messi.
-bs;Bahamas;;Nassau;N;Aigue-marine, or, aigue-marine horizontal avec un triangle noir : la mer turquoise et le sable doré.
-bb;Barbade;;Bridgetown;N;Bleu-or-bleu vertical avec un trident noir cassé : le trident de Neptune, manche brisé pour la rupture avec le Royaume-Uni.
-bz;Belize;;Belmopan;N;Fond bleu avec deux bandes rouges et un gros blason où l'on voit deux bûcherons : un des rares drapeaux avec des humains.
-bo;Bolivie;;Sucre|La Paz;N;Rouge-jaune-vert horizontal (avec un blason sur le drapeau d'État). Comme le Ghana sans l'étoile.
-br;Brésil;;Brasília;N;Losange jaune sur fond vert, globe bleu étoilé avec la devise « Ordem e Progresso ». Les étoiles montrent le ciel de Rio le 15 novembre 1889.
-ca;Canada;;Ottawa;N;Feuille d'érable rouge sur un carré blanc entre deux bandes rouges : le sirop d'érable.
-cl;Chili;;Santiago;N;Blanc en haut, rouge en bas et un carré bleu avec une étoile blanche en haut à gauche. Le Texas a presque le même, mais avec une bande bleue verticale.
-co;Colombie;;Bogota;N;Jaune (moitié du drapeau), bleu, rouge. L'Équateur a les mêmes bandes plus un blason, le Venezuela des bandes égales et des étoiles.
-cr;Costa Rica;;San José;N;Bleu-blanc-rouge (double)-blanc-bleu horizontal. La Thaïlande a le même schéma, avec le bleu au centre.
-cu;Cuba;;La Havane;N;5 bandes bleues et blanches et un triangle rouge avec une étoile blanche. Porto Rico a les couleurs inversées.
-dm;Dominique;;Roseau;N;Fond vert, croix jaune-noir-blanc, disque rouge au centre avec un perroquet sisserou et 10 étoiles vertes.
-do;République dominicaine;Dominicaine;Saint-Domingue;N;Croix blanche qui découpe 4 rectangles bleus et rouges, avec un blason et une bible ouverte au centre.
-ec;Équateur;;Quito;N;Jaune (moitié), bleu, rouge avec un blason au condor. C'est la Colombie plus un blason.
-sv;Salvador;El Salvador;San Salvador;N;Bleu-blanc-bleu horizontal avec un blason en triangle et la devise. Le Nicaragua a un arc-en-ciel dans son triangle.
-us;États-Unis;USA|Etats-Unis d'Amérique|Amérique;Washington;N;50 étoiles pour les 50 États et 13 bandes pour les 13 colonies fondatrices. Le Liberia n'a qu'une étoile.
-gd;Grenade;;Saint-Georges;N;Cadre rouge avec 6 étoiles, triangles jaunes et verts, et une noix de muscade : la Grenade est « l'île aux épices ».
-gt;Guatemala;;Guatemala;N;Bleu ciel-blanc-bleu ciel vertical avec un blason et un quetzal (l'oiseau qui a donné son nom à la monnaie).
-gy;Guyana;;Georgetown;N;La « pointe de flèche dorée » : un triangle jaune et un triangle rouge sur fond vert.
-ht;Haïti;;Port-au-Prince;N;Bleu en haut, rouge en bas, avec un blason : les révolutionnaires ont retiré le blanc du drapeau français. Le Liechtenstein a une couronne.
-hn;Honduras;;Tegucigalpa;N;Bleu-blanc-bleu horizontal avec 5 étoiles bleues : les 5 pays de l'ancienne Amérique centrale unie.
-jm;Jamaïque;;Kingston;N;Croix jaune en X, triangles verts et noirs : le seul drapeau sans rouge, blanc ni bleu.
-mx;Mexique;;Mexico;N;Vert-blanc-rouge vertical avec un aigle mangeant un serpent sur un cactus. Sans l'aigle, c'est l'Italie.
-ni;Nicaragua;;Managua;N;Bleu-blanc-bleu horizontal avec un triangle contenant des volcans et un arc-en-ciel.
-pa;Panama;;Panama;N;4 quartiers : blanc avec étoile bleue, rouge, bleu, blanc avec étoile rouge. Les deux partis politiques réunis.
-py;Paraguay;;Asuncion|Asunción;N;Rouge-blanc-bleu horizontal avec un emblème au centre, différent recto et verso : le seul drapeau comme ça.
-pe;Pérou;;Lima;N;Rouge-blanc-rouge vertical : San Martín aurait vu des flamants aux ailes rouges et au ventre blanc.
-kn;Saint-Christophe-et-Niévès;Saint-Kitts-et-Nevis|Saint-Kitts;Basseterre;N;Diagonale noire bordée de jaune avec 2 étoiles blanches (les 2 îles), vert en haut et rouge en bas.
-lc;Sainte-Lucie;;Castries;N;Fond bleu ciel avec un triangle noir et blanc posé sur un triangle jaune : les deux pitons volcaniques de l'île.
-vc;Saint-Vincent-et-les-Grenadines;Saint-Vincent;Kingstown;N;Bleu-jaune-vert vertical avec 3 losanges verts formant un V pour Vincent.
-sr;Suriname;;Paramaribo;N;Vert-blanc-rouge (large)-blanc-vert avec une étoile jaune au centre.
-tt;Trinité-et-Tobago;Trinidad;Port-d'Espagne;N;Bande noire en diagonale bordée de blanc sur fond rouge.
-uy;Uruguay;;Montevideo;N;9 bandes blanches et bleues avec le soleil de Mai dans le coin. L'Argentine a le soleil au centre.
-ve;Venezuela;;Caracas;N;Jaune-bleu-rouge en bandes égales avec un arc de 8 étoiles blanches. La Colombie a une bande jaune double.
-au;Australie;;Canberra;O;Union Jack, une grande étoile à 7 branches et la Croix du Sud en étoiles blanches. La Nouvelle-Zélande a 4 étoiles rouges.
-fj;Fidji;;Suva;O;Bleu ciel avec l'Union Jack et un blason : le bleu clair le distingue des autres drapeaux avec l'Union Jack.
-ki;Kiribati;;Tarawa;O;Une frégate dorée au-dessus d'un soleil levant, et des vagues bleues et blanches en bas.
-mh;Îles Marshall;Marshall;Majuro;O;Fond bleu avec deux bandes diagonales orange et blanche qui s'élargissent, et une étoile à 24 branches.
-fm;Micronésie;;Palikir;O;Bleu ciel avec 4 étoiles blanches en losange : les 4 États fédérés.
-nr;Nauru;;Yaren;O;Bleu, avec une fine ligne jaune (l'équateur) et une étoile blanche à 12 branches juste en dessous : l'île est juste sous l'équateur.
-nz;Nouvelle-Zélande;;Wellington;O;Union Jack et 4 étoiles rouges bordées de blanc (la Croix du Sud). L'Australie a des étoiles blanches.
-pw;Palaos;Palau;Ngerulmud;O;Disque jaune légèrement décalé sur bleu ciel : la pleine lune sur l'océan. Un cousin du Japon.
-pg;Papouasie-Nouvelle-Guinée;Papouasie;Port Moresby;O;Coupé en diagonale : noir avec la Croix du Sud, rouge avec un oiseau de paradis doré.
-sb;Îles Salomon;Salomon;Honiara;O;Diagonale jaune entre un triangle bleu avec 5 étoiles et un triangle vert.
-ws;Samoa;;Apia;O;Fond rouge avec un canton bleu qui porte la Croix du Sud (5 étoiles blanches).
-to;Tonga;;Nuku'alofa;O;Fond rouge avec un canton blanc portant une croix rouge : le christianisme.
-tv;Tuvalu;;Funafuti;O;Bleu ciel avec l'Union Jack et 9 étoiles jaunes : les 9 îles disposées comme sur la carte.
-vu;Vanuatu;;Port-Vila;O;Un Y jaune bordé de noir, rouge et vert, avec une dent de sanglier recourbée et deux feuilles.`;
-
-const SIM={ro:"td ad md",td:"ro ad md",ad:"ro td md",md:"ro ad",id:"mc pl",mc:"id pl",pl:"mc id",ie:"ci it",ci:"ie it",it:"mx ie hu",mx:"it",hu:"it bg",bg:"hu",nl:"lu",lu:"nl",ru:"sk si rs",sk:"si ru",si:"sk ru",rs:"ru",at:"lv lb",lv:"at",lb:"at",ml:"sn gn",sn:"ml cm",gn:"ml",cm:"sn",au:"nz",nz:"au",ve:"co ec",co:"ec ve",ec:"co ve",ne:"in",in:"ne",jp:"bd pw",bd:"jp",pw:"jp",tr:"tn",tn:"tr",eg:"ye iq",iq:"ye eg",ye:"eg iq",ps:"jo sd",jo:"ps",sd:"ps",us:"lr my",lr:"us my",my:"us lr",no:"is",is:"no",dk:"ch",ch:"dk",qa:"bh",bh:"qa",sv:"ni hn",ni:"sv hn",hn:"sv ni",gh:"bo",bo:"gh lt",lt:"bo mm",mm:"lt",ht:"li",li:"ht",be:"de",de:"be",th:"cr",cr:"th",ae:"kw",kw:"ae",se:"fi",fi:"se",ar:"uy",uy:"ar",cz:"pl",cl:"cz",kp:"la",ss:"ke",ke:"ss",ga:"sl",sl:"ga"};
-
 const C=RAW.trim().split("\n").map(l=>{const [c,n,al,cap,r,...m]=l.trim().split(";");return{c,n,al:al?al.split("|"):[],cap:cap.split("|"),r,m:m.join(";")}});
 const BY=Object.fromEntries(C.map(x=>[x.c,x]));
 const flag=c=>String.fromCodePoint(...c.toUpperCase().split("").map(ch=>0x1F1E6+ch.charCodeAt(0)-65));
-const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'`\-.,]/g," ").replace(/\bst\b/g,"saint").replace(/\bste\b/g,"sainte").replace(/^(le|la|les|l|the)\s+/,"").replace(/\s+/g," ").trim();
 const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const ALLN=new Map();C.forEach(x=>[x.n,...x.al].forEach(n=>ALLN.set(norm(n),x.c)));
-
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const $=id=>document.getElementById(id);
-const KEY="quiz-drapeaux-v1";
+const REGS=[["all","Tous"],...Object.entries(REG)];
+const MODE_L={type:"Réponse directe",qcm:"QCM",train:"Entraînement"};
+const KEY="quiz-drapeaux-v1",REVEAL=5,ALPH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+// ---- Sons (générés, aucun fichier) ----
+let actx=null;
+function note(f,t,d,type,v){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+.03)}
+function sfx(k){
+  if(S.muted)return;
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
+    const t=actx.currentTime+.01;
+    if(k==="ok"){note(659,t,.14,"triangle",.25);note(880,t+.09,.16,"triangle",.25);note(1319,t+.18,.3,"sine",.16)}
+    else if(k==="ko"){note(196,t,.22,"sawtooth",.08);note(147,t+.16,.36,"sawtooth",.08)}
+    else if(k==="tick"){note(1250,t,.06,"square",.035)}
+    else if(k==="go"){note(523,t,.12,"triangle",.2);note(784,t+.12,.24,"triangle",.2)}
+    else if(k==="end"){[523,659,784,1047].forEach((f,i)=>note(f,t+i*.12,.32,"triangle",.16))}
+  }catch(e){}
+}
+
+// ---- État ----
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){}
-const S={mode:saved.mode||"type",reg:saved.reg||"all",best:saved.best||0,stats:saved.stats||{},streak:0,turn:0,n:0,cur:null,state:"ask",hint:0,queue:[],recent:[],hist:[],repReg:"all",open:null};
+const parseBest=b=>b&&typeof b==="object"?{type:b.type||0,qcm:b.qcm||0}:{type:b||0,qcm:0};
+const S={solo:Object.assign({mode:"type",ans:"type",reg:"all"},saved.solo||{}),stats:saved.stats||{},best:parseBest(saved.best),cnt:saved.cnt||{type:[0,0],qcm:[0,0]},muted:!!saved.muted,
+  streak:0,sess:[0,0],turn:0,n:0,cur:null,state:"ask",hint:0,queue:[],recent:[],hist:[],repReg:"all",open:null,lbMode:"type",screen:"scr-menu"};
+const ranked=()=>S.solo.mode!=="train";
+const ansMode=()=>S.solo.mode==="train"?S.solo.ans:S.solo.mode;
+const region=()=>ranked()?"all":S.solo.reg;
+
 // ---- Comptes (Supabase + Discord) ----
 const CFG=window.QUIZ_CONFIG||{};
 let sb=null;
@@ -425,34 +421,36 @@ let user=null,cloudReady=false,pushT=null,syncText="";
 const guest=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){return{}}};
 const uname=u=>{const m=u.user_metadata||{};return m.custom_claims?.global_name||m.full_name||m.name||m.user_name||"Joueur"};
 const uavatar=u=>{const a=(u.user_metadata||{}).avatar_url||"";return /^https:\/\//.test(a)?a:""};
+const avImg=a=>/^https:\/\//.test(a||"")?`<img src="${esc(a)}" alt="">`:`<span class="av"></span>`;
 const setSync=t=>{syncText=t;const el=$("sync");if(el)el.textContent=t};
-const save=()=>{
-  try{const o=guest();o.mode=S.mode;o.reg=S.reg;if(!user){o.best=S.best;o.stats=S.stats}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+function save(){
+  try{const o=guest();o.solo=S.solo;o.muted=S.muted;if(!user){o.stats=S.stats;o.best=S.best;o.cnt=S.cnt}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
   if(user&&cloudReady){clearTimeout(pushT);setSync("Sauvegarde…");pushT=setTimeout(push,1200)}
-};
+}
 async function push(){
   pushT=null;if(!sb||!user||!cloudReady)return;
-  const {error}=await sb.from("players").upsert({id:user.id,username:uname(user),avatar:uavatar(user),best:S.best,stats:S.stats,updated_at:new Date().toISOString()});
+  const {error}=await sb.from("players").upsert({id:user.id,username:uname(user),avatar:uavatar(user),stats:S.stats,best_type:S.best.type,best_qcm:S.best.qcm,ok_type:S.cnt.type[0],n_type:S.cnt.type[1],ok_qcm:S.cnt.qcm[0],n_qcm:S.cnt.qcm[1],updated_at:new Date().toISOString()});
   setSync(error?"Erreur de sauvegarde":"Stats synchronisées");
 }
+function loadGuest(){const g=guest();S.stats=g.stats||{};S.best=parseBest(g.best);S.cnt=g.cnt||{type:[0,0],qcm:[0,0]}}
 async function onUser(u){
   if((u?.id||null)===(user?.id||null))return;
   if(pushT){clearTimeout(pushT);await push()}
-  user=u||null;cloudReady=false;
-  S.streak=0;S.hist=[];S.queue=[];
+  user=u||null;cloudReady=false;S.streak=0;S.hist=[];S.queue=[];
   if(user){
     renderWho();setSync("Chargement…");
-    const {data,error}=await sb.from("players").select("best,stats").eq("id",user.id).maybeSingle();
-    if(error){setSync("Erreur de chargement : stats non sauvegardées");S.stats={};S.best=0}
+    const {data,error}=await sb.from("players").select("stats,best_type,best_qcm,ok_type,n_type,ok_qcm,n_qcm").eq("id",user.id).maybeSingle();
+    if(error){setSync("Erreur de chargement : stats non sauvegardées");S.stats={};S.best={type:0,qcm:0};S.cnt={type:[0,0],qcm:[0,0]}}
     else{
       cloudReady=true;
-      if(data){S.stats=data.stats||{};S.best=data.best||0;setSync("Stats synchronisées")}
-      else{const g=guest();S.stats=g.stats||{};S.best=g.best||0;await push()}
+      if(data){S.stats=data.stats||{};S.best={type:data.best_type||0,qcm:data.best_qcm||0};S.cnt={type:[data.ok_type||0,data.n_type||0],qcm:[data.ok_qcm||0,data.n_qcm||0]};setSync("Stats synchronisées")}
+      else{loadGuest();await push()}
     }
-  }else{const g=guest();S.stats=g.stats||{};S.best=g.best||0}
-  renderWho();side();
+  }else{loadGuest();if(V.room)leaveRoom(false)}
+  renderWho();side();soloRecords();menuInfo();
   if(location.hash==="#repertoire")renderRep();
   if(location.hash==="#classement")renderLb();
+  const p=pendingRoom();if(user&&p)joinRoom(p);
 }
 function renderWho(){
   const w=$("who");
@@ -462,25 +460,79 @@ function renderWho(){
   const av=uavatar(user);
   w.innerHTML=`${av?`<img src="${esc(av)}" alt="">`:""}<div><b>${esc(uname(user))}</b><span id="sync">${esc(syncText)}</span></div><button type="button" id="logout">Déconnexion</button>`;
 }
-async function renderLb(){
-  const el=$("lb");
-  if(!sb){el.innerHTML=`<p class="empty">Le classement s'affichera quand le site sera relié à Supabase (voir GUIDE.md).</p>`;return}
-  el.innerHTML=`<p class="small">Chargement du classement…</p>`;
-  const {data,error}=await sb.rpc("get_leaderboard");
-  if(error){el.innerHTML=`<p class="empty">Impossible de charger le classement pour le moment.</p>`;return}
-  if(!data||!data.length){el.innerHTML=`<p class="empty">Personne n'a encore de record. Connecte-toi et lance une série !</p>`;return}
-  const me=user?uname(user):null;
-  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="n">#</th><th>Joueur</th><th class="n">Record</th><th class="n">Réussite</th><th class="n">Réponses</th></tr></thead><tbody>${data.map((r,i)=>{const t=Number(r.total)||0,ok=Number(r.ok)||0;const av=/^https:\/\//.test(r.avatar||"")?r.avatar:"";return`<tr class="${me&&r.username===me?"me":""}"><td class="n">${i+1}</td><td><span class="p">${av?`<img src="${esc(av)}" alt="">`:""}${esc(r.username||"Joueur")}</span></td><td class="n"><b>${Number(r.best)||0}</b></td><td class="n">${t?Math.round(100*ok/t)+" %":"–"}</td><td class="n">${t}</td></tr>`}).join("")}</tbody></table></div>`;
-}
+const login=async btn=>{if(!sb)return;if(btn){btn.disabled=true;btn.textContent="Redirection vers Discord…"}
+  const {error}=await sb.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}});
+  if(error&&btn){btn.disabled=false;btn.textContent="Échec, réessayer"}};
 $("who").addEventListener("click",async e=>{
-  if(e.target.id==="login"){e.target.disabled=true;e.target.textContent="Redirection vers Discord…";
-    const {error}=await sb.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}});
-    if(error){e.target.disabled=false;e.target.textContent="Échec, réessayer"}}
+  if(e.target.id==="login")login(e.target);
   if(e.target.id==="logout"){if(pushT){clearTimeout(pushT);await push()}await sb.auth.signOut()}
 });
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&pushT){clearTimeout(pushT);push()}});
 
-function pool(){return C.filter(x=>S.reg==="all"||x.r===S.reg)}
+// ---- Écrans ----
+function screen(id){S.screen=id;document.querySelectorAll("#v-quiz .screen").forEach(el=>el.hidden=el.id!==id);window.scrollTo({top:0})}
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>screen("scr-menu"));
+function segs(el,items,val,cb){
+  el.innerHTML=items.map(([k,v])=>`<button type="button" data-v="${k}" aria-pressed="${String(k)===String(val)}">${v}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;[...el.children].forEach(x=>x.setAttribute("aria-pressed",x===b));cb(b.dataset.v)};
+}
+
+// ---- Boîte de réponse (saisie ou QCM + bouton Valider obligatoire) ----
+function Box(p){
+  const B={form:$(p+"f"),qcm:$(p+"qcm"),inp:$(p+"in"),go:$(p+"go"),mode:"type",sel:null,lock:false,submit:null};
+  B.setup=(mode,opts)=>{
+    B.mode=mode;B.sel=null;B.lock=false;B.inp.value="";B.inp.disabled=false;B.inp.hidden=mode!=="type";B.qcm.hidden=mode!=="qcm";
+    B.form.classList.toggle("q",mode==="qcm");B.go.disabled=mode==="qcm";B.go.textContent=mode==="qcm"?"Valider ma réponse":"Valider";
+    B.qcm.innerHTML=mode==="qcm"?opts.map((o,i)=>`<button type="button" data-c="${o}"><kbd>${i+1}</kbd>${esc(BY[o].n)}</button>`).join(""):"";
+  };
+  B.select=c=>{if(B.lock)return;B.sel=c;[...B.qcm.children].forEach(b=>b.classList.toggle("sel",b.dataset.c===c));B.go.disabled=false};
+  B.lockUI=(good,bad)=>{B.lock=true;B.inp.disabled=true;B.go.disabled=true;[...B.qcm.children].forEach(b=>{b.disabled=true;b.classList.remove("sel");if(b.dataset.c===good)b.classList.add("good");else if(b.dataset.c===bad)b.classList.add("bad")})};
+  B.mark=good=>[...B.qcm.children].forEach(b=>{if(b.dataset.c===good)b.classList.add("good")});
+  B.focus=()=>{if(B.mode==="type"&&!B.lock)B.inp.focus({preventScroll:true})};
+  B.qcm.addEventListener("click",e=>{const b=e.target.closest("button");if(b)B.select(b.dataset.c)});
+  B.form.addEventListener("submit",e=>{e.preventDefault();if(B.lock||!B.submit)return;
+    if(B.mode==="qcm"){if(B.sel)B.submit({code:B.sel})}else{const v=B.inp.value.trim();if(v)B.submit({text:v})}});
+  B.keys=e=>{if(B.mode!=="qcm"||B.lock)return;
+    if(/^[1-4]$/.test(e.key)){const b=B.qcm.children[+e.key-1];if(b){B.select(b.dataset.c);e.preventDefault()}}
+    else if(e.key==="Enter"&&B.sel&&e.target!==B.go){e.preventDefault();B.form.requestSubmit()}};
+  return B;
+}
+const SB=Box("s"),VB=Box("v");
+function checkName(v,c){
+  const a=norm(v);if(!a)return false;
+  const names=[c.n,...c.al].map(norm);
+  if(names.includes(a))return true;
+  const other=ALLN.get(a);if(other&&other!==c.c)return false;
+  const tol=a.length<=4?0:a.length<=8?1:2;
+  return names.some(n=>lev(a,n)<=tol);
+}
+function makeOptions(c,P){
+  const sim=(SIM[c.c]||"").split(" ").filter(x=>x&&BY[x]);
+  const same=shuffle(P.filter(x=>x.r===c.r&&x.c!==c.c&&!sim.includes(x.c)).map(x=>x.c));
+  const other=shuffle(C.filter(x=>x.c!==c.c).map(x=>x.c));
+  return shuffle([...new Set([...sim.slice(0,2),...same,...other])].slice(0,3).concat(c.c));
+}
+
+// ---- SOLO ----
+function soloRecords(){$("rec-type").textContent=`Ton record : ${S.best.type}`;$("rec-qcm").textContent=`Ton record : ${S.best.qcm}`}
+function soloSetup(){
+  [...$("solo-modes").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.solo.mode));
+  $("train-opts").hidden=S.solo.mode!=="train";
+  [...$("train-ans").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.solo.ans));
+  segs($("regions"),REGS,S.solo.reg,r=>{S.solo.reg=r;save()});
+  $("solo-start").textContent=`Lancer : ${MODE_L[S.solo.mode]}${S.solo.mode==="train"?" ("+(S.solo.ans==="qcm"?"QCM":"saisie")+")":""}`;
+  soloRecords();
+}
+$("solo-modes").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;S.solo.mode=b.dataset.m;save();soloSetup()};
+$("train-ans").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.solo.ans=b.dataset.v;save();soloSetup()};
+$("go-solo").onclick=()=>{soloSetup();screen("scr-solo")};
+$("solo-start").onclick=()=>{S.streak=0;S.sess=[0,0];S.hist=[];S.queue=[];S.n=0;sfx("go");screen("scr-game");
+  $("helpers").querySelector("#hint").hidden=ranked();
+  $("g-mode").textContent=MODE_L[S.solo.mode]+(ranked()?" · classé":"");
+  ask();side()};
+$("quit-solo").onclick=()=>{soloSetup();screen("scr-solo")};
+
+const pool=()=>C.filter(x=>region()==="all"||x.r===region());
 function pick(){
   const P=pool();S.turn++;
   const qi=S.queue.findIndex(q=>q.due<=S.turn&&P.some(x=>x.c===q.c)&&q.c!==S.cur?.c);
@@ -492,55 +544,40 @@ function pick(){
   for(let i=0;i<cand.length;i++){t-=w[i];if(t<=0)return cand[i]}
   return cand[cand.length-1]||P[0];
 }
+const letters=()=>S.cur.n.replace(/[\s\-']/g,"").length;
 function pattern(){
-  const n=S.cur.n;if(!S.hint){$("pattern").textContent="";return}
+  if(!S.hint){$("pattern").textContent="";return}
   let k=0,h="";
-  for(const ch of n){if(/[\s\-']/.test(ch)){h+=ch===" "?"  ":ch;continue}h+=k<S.hint?"<em>"+esc(ch.toUpperCase())+"</em>":"_";h+=" ";k++}
+  for(const ch of S.cur.n){if(/[\s\-']/.test(ch)){h+=ch===" "?"  ":ch;continue}h+=k<S.hint?"<em>"+esc(ch.toUpperCase())+"</em>":"_";h+=" ";k++}
   $("pattern").innerHTML=h;
 }
-function letters(){return S.cur.n.replace(/[\s\-']/g,"").length}
 function ask(){
   S.cur=pick();S.recent.push(S.cur.c);if(S.recent.length>60)S.recent.shift();
   S.state="ask";S.hint=0;S.n++;
   $("q-flag").textContent=flag(S.cur.c);
   $("q-num").textContent="Question "+S.n;
-  $("q-reg").textContent=S.reg==="all"?"Tous les continents":REG[S.reg];
+  $("q-reg").textContent=region()==="all"?"Tous les continents":REG[region()];
   $("fb").hidden=true;$("helpers").hidden=false;
   $("hint").textContent="Indice : première lettre";$("hint").disabled=false;
   pattern();
+  SB.setup(ansMode(),ansMode()==="qcm"?makeOptions(S.cur,pool()):[]);
   $("stage").classList.add("pop");setTimeout(()=>$("stage").classList.remove("pop"),250);
-  if(S.mode==="type"){$("ans-type").hidden=false;$("ans-qcm").hidden=true;$("answer").value="";$("answer").disabled=false;$("go").disabled=false;$("answer").focus({preventScroll:true})}
-  else{$("ans-type").hidden=true;$("ans-qcm").hidden=false;renderChoices()}
+  SB.focus();
 }
-function renderChoices(){
-  const P=pool(),c=S.cur;
-  const sim=(SIM[c.c]||"").split(" ").filter(x=>x&&BY[x]);
-  const same=P.filter(x=>x.r===c.r&&x.c!==c.c&&!sim.includes(x.c)).sort(()=>Math.random()-.5).map(x=>x.c);
-  const other=C.filter(x=>x.c!==c.c).sort(()=>Math.random()-.5).map(x=>x.c);
-  const opts=[...new Set([...sim.slice(0,2),...same,...other])].slice(0,3).concat(c.c).sort(()=>Math.random()-.5);
-  S.opts=opts;
-  $("ans-qcm").innerHTML=opts.map((o,i)=>`<button type="button" data-c="${o}"><kbd>${i+1}</kbd>${esc(BY[o].n)}</button>`).join("");
-}
-function check(v){
-  const a=norm(v);if(!a)return null;
-  const names=[S.cur.n,...S.cur.al].map(norm);
-  if(names.includes(a))return true;
-  const other=ALLN.get(a);if(other&&other!==S.cur.c)return false;
-  const tol=a.length<=4?0:a.length<=8?1:2;
-  return names.some(n=>lev(a,n)<=tol);
-}
+SB.submit=({text,code})=>{if(S.state!=="ask")return;if(code)answer(code===S.cur.c,code);else answer(checkName(text,S.cur),text)};
 function answer(ok,given){
   if(S.state!=="ask")return;
   S.state="done";
-  const c=S.cur,s=S.stats[c.c]||[0,0];
-  if(ok){s[0]++;S.streak++;if(S.streak>S.best)S.best=S.streak}
-  else{s[1]++;S.streak=0;S.queue.push({c:c.c,due:S.turn+4+Math.floor(Math.random()*4)})}
-  S.stats[c.c]=s;save();
+  const c=S.cur,s=S.stats[c.c]||[0,0],m=ansMode();
+  if(ok){s[0]++;S.streak++;S.sess[0]++}else{s[1]++;S.streak=0;S.queue.push({c:c.c,due:S.turn+4+Math.floor(Math.random()*4)})}
+  S.sess[1]++;S.stats[c.c]=s;
+  if(ranked()){S.cnt[m][1]++;if(ok)S.cnt[m][0]++;if(S.streak>S.best[m])S.best[m]=S.streak}
+  save();sfx(ok?"ok":"ko");
   S.hist.unshift({c:c.c,ok,h:S.hint>0});S.hist=S.hist.slice(0,8);
-  $("helpers").hidden=true;$("answer").disabled=true;$("go").disabled=true;
-  if(S.mode==="qcm")[...$("ans-qcm").children].forEach(b=>{b.disabled=true;if(b.dataset.c===c.c)b.classList.add("good");else if(b.dataset.c===given)b.classList.add("bad")});
+  $("helpers").hidden=true;
+  SB.lockUI(c.c,m==="qcm"&&!ok?given:null);
   const sim=(SIM[c.c]||"").split(" ").filter(x=>x&&BY[x]);
-  const giv=S.mode==="type"&&given&&!ok?`Tu as répondu « ${esc(given)} ». `:"";
+  const giv=m==="type"&&given&&!ok?`Tu as répondu « ${esc(given)} ». `:"";
   const verdict=ok?(S.hint?"Juste, avec indice":"Juste !"):(given===null?"Pas de souci, voici la réponse":"Raté");
   const fb=$("fb");fb.className="fb "+(ok?"ok":"ko");
   fb.innerHTML=`<div class="verdict">${verdict}</div><h2>${esc(c.n)}</h2><div class="cap">${giv}Capitale : ${esc(c.cap.join(" / "))} · ${REG[c.r]}</div>
@@ -548,74 +585,278 @@ function answer(ok,given){
   ${sim.length?`<div class="sim"><span class="small">À ne pas confondre avec :</span>${sim.map(x=>`<span><span class="flag">${flag(x)}</span>${esc(BY[x].n)}</span>`).join("")}</div>`:""}
   <button type="button" class="primary next" id="next">Drapeau suivant (Entrée)</button>`;
   fb.hidden=false;
-  if(!ok&&given!==null)$("qcard").classList.add("shake");
-  setTimeout(()=>$("qcard").classList.remove("shake"),400);
+  if(!ok&&given!==null){$("qcard").classList.add("shake");setTimeout(()=>$("qcard").classList.remove("shake"),400)}
   $("next").focus({preventScroll:true});
   side();
 }
+$("fb").onclick=e=>{if(e.target.id==="next")ask()};
+$("giveup").onclick=()=>answer(false,null);
+$("hint").onclick=()=>{if(S.state!=="ask"||ranked())return;S.hint=Math.min(S.hint+1,letters()-1);pattern();
+  const max=S.hint>=letters()-1;$("hint").textContent=max?"Plus d'indice possible":"Indice : lettre suivante";$("hint").disabled=max;SB.focus()};
 function side(){
-  $("k-streak").textContent=S.streak;$("k-best").textContent=S.best;
-  const P=pool();let ok=0,ko=0,seen=0,master=0;
-  P.forEach(x=>{const s=S.stats[x.c];if(s){ok+=s[0];ko+=s[1];seen++;if(s[0]>s[1])master++}});
-  $("k-rate").textContent=ok+ko?Math.round(100*ok/(ok+ko))+" %":"–";
+  const m=ansMode();
+  $("g-streak").textContent=S.streak;
+  $("g-best").textContent=ranked()?S.best[m]:"–";
+  $("g-best-l").textContent=ranked()?"record":"pas de record";
+  $("g-rate").textContent=S.sess[1]?Math.round(100*S.sess[0]/S.sess[1])+" %":"–";
+  const P=pool();let seen=0,master=0;
+  P.forEach(x=>{const s=S.stats[x.c];if(s){seen++;if(s[0]>s[1])master++}});
   $("prog").textContent=`${master} drapeaux maîtrisés sur ${P.length} · ${seen} déjà vus`;
   $("progbar").style.width=(100*master/P.length)+"%";
   const rev=P.filter(x=>{const s=S.stats[x.c];return s&&s[1]>=s[0]}).length;
   $("review").textContent=rev?`${rev} drapeau${rev>1?"x":""} à revoir : ils reviendront plus souvent.`:"Aucun drapeau à revoir pour l'instant.";
   $("hist").innerHTML=S.hist.length?S.hist.map(h=>`<li><span class="flag">${flag(h.c)}</span>${esc(BY[h.c].n)}<i class="${h.ok?"y":"n"}">${h.ok?(h.h?"✓ indice":"✓"):"✗"}</i></li>`).join(""):`<li class="small">Tes réponses s'afficheront ici.</li>`;
 }
-function segs(el,val,cb){
-  el.innerHTML=[["all","Tous"],...Object.entries(REG)].map(([k,v])=>`<button type="button" data-r="${k}" aria-pressed="${k===val}">${v}</button>`).join("");
-  el.onclick=e=>{const b=e.target.closest("button");if(b)cb(b.dataset.r)};
+$("resetzone").addEventListener("click",e=>{
+  const id=e.target.id;
+  if(id==="reset"){$("resetzone").innerHTML=`<div class="small">Effacer tes stats et tes deux records ?</div><div class="confirm"><button type="button" id="rs-yes" class="primary">Oui, effacer</button><button type="button" id="rs-no">Annuler</button></div>`;return}
+  if(id==="rs-yes"){S.stats={};S.best={type:0,qcm:0};S.cnt={type:[0,0],qcm:[0,0]};S.streak=0;S.hist=[];S.queue=[];save();side()}
+  if(id==="rs-yes"||id==="rs-no")$("resetzone").innerHTML=`<button type="button" id="reset">Remettre à zéro</button>`;
+});
+
+// ---- VERSUS ----
+const V={room:null,players:[],chan:null,poll:null,tick:null,offset:0,q:-1,phase:"",answered:{},lastTick:0,ended:false,busy:false};
+const VS={mode:"type",qtime:15,qcount:10,region:"all"};
+const pendingRoom=()=>{try{return sessionStorage.getItem("quiz-room")}catch(e){return null}};
+const setPending=c=>{try{c?sessionStorage.setItem("quiz-room",c):sessionStorage.removeItem("quiz-room")}catch(e){}};
+function menuInfo(msg){
+  const p=pendingRoom();
+  $("vs-need").innerHTML=msg?esc(msg):!sb?"Le versus nécessite que le site soit relié à Supabase.":!user?(p?`Connecte-toi avec Discord pour rejoindre la room ${esc(p)}. <button type="button" class="discord-inline" id="login2">Se connecter</button>`:"Connecte-toi avec Discord pour jouer en versus."):"";
 }
+$("vs-need").addEventListener("click",e=>{if(e.target.id==="login2")login(e.target)});
+const needUser=()=>{if(sb&&user)return true;menuInfo();screen("scr-menu");return false};
+$("go-create").onclick=()=>{if(!needUser())return;
+  segs($("vs-mode"),[["type","Réponse directe"],["qcm","QCM"]],VS.mode,v=>VS.mode=v);
+  segs($("vs-time"),[[10,"10 s"],[15,"15 s"],[20,"20 s"],[30,"30 s"]],VS.qtime,v=>VS.qtime=+v);
+  segs($("vs-count"),[[5,"5"],[10,"10"],[15,"15"],[20,"20"],[30,"30"]],VS.qcount,v=>VS.qcount=+v);
+  segs($("vs-reg"),REGS,VS.region,v=>VS.region=v);
+  $("vs-err").textContent="";screen("scr-vscreate")};
+$("join-form").addEventListener("submit",e=>{e.preventDefault();const c=$("join-code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length!==6){menuInfo("Le code fait 6 caractères.");return}if(!needUser()){setPending(c);menuInfo();return}joinRoom(c)});
+$("vs-create").onclick=async()=>{
+  if(!needUser()||V.busy)return;V.busy=true;$("vs-create").disabled=true;$("vs-err").textContent="";
+  try{
+    const P=C.filter(x=>VS.region==="all"||x.r===VS.region);
+    const list=shuffle(P.slice()).slice(0,Math.min(VS.qcount,P.length));
+    const questions=list.map(c=>VS.mode==="qcm"?{c:c.c,o:makeOptions(c,P)}:{c:c.c});
+    sb.rpc("cleanup_rooms").then(()=>{},()=>{});
+    let code=null;
+    for(let i=0;i<5&&!code;i++){
+      const k=Array.from({length:6},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join("");
+      const {error}=await sb.from("rooms").insert({code:k,host:user.id,mode:VS.mode,qtime:VS.qtime,qcount:list.length,region:VS.region,questions});
+      if(!error)code=k;else if(error.code!=="23505")throw error;
+    }
+    if(!code)throw new Error("code");
+    await joinRoom(code);
+  }catch(err){$("vs-err").textContent="Impossible de créer la room. Vérifie que le script SQL v2 a bien été lancé dans Supabase."}
+  V.busy=false;$("vs-create").disabled=false;
+};
+async function syncClock(){try{const t0=Date.now();const {data}=await sb.rpc("server_now");const t1=Date.now();if(data)V.offset=new Date(data).getTime()-(t0+t1)/2}catch(e){}}
+async function joinRoom(code){
+  code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  if(!sb||!user){setPending(code);menuInfo();screen("scr-menu");return}
+  setPending(null);
+  if(V.room&&V.room.code===code){enterRoom();return}
+  if(V.room)leaveRoom(false);
+  const {data:room,error}=await sb.from("rooms").select("*").eq("code",code).maybeSingle();
+  if(error||!room){menuInfo(error?"Impossible de joindre la room (script SQL v2 lancé ?).":`La room ${code} n'existe pas ou a expiré.`);screen("scr-menu");if(location.hash.startsWith("#room-"))location.hash="quiz";return}
+  const {error:e2}=await sb.from("room_players").upsert({room_code:code,user_id:user.id,username:uname(user),avatar:uavatar(user)},{onConflict:"room_code,user_id",ignoreDuplicates:true});
+  if(e2){menuInfo("Impossible de rejoindre cette room.");screen("scr-menu");return}
+  Object.assign(V,{room,players:[],q:-1,phase:"",answered:{},ended:false,lastTick:0});
+  if(location.hash!=="#room-"+code)location.hash="room-"+code;
+  await syncClock();
+  V.chan=sb.channel("room-"+code)
+    .on("postgres_changes",{event:"*",schema:"public",table:"room_players",filter:"room_code=eq."+code},()=>refreshPlayers())
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"rooms",filter:"code=eq."+code},p=>{if(V.room&&p.new){V.room=Object.assign({},V.room,p.new);enterRoom()}})
+    .subscribe();
+  V.poll=setInterval(refreshRoom,3000);
+  await refreshPlayers();
+  const me=V.players.find(p=>p.user_id===user.id);
+  if(me)Object.entries(me.answers||{}).forEach(([k,v])=>V.answered[k]=v);
+  enterRoom();
+}
+function leaveRoom(goMenu=true){
+  if(V.chan){try{sb.removeChannel(V.chan)}catch(e){}V.chan=null}
+  clearInterval(V.poll);clearInterval(V.tick);V.poll=V.tick=null;V.room=null;V.players=[];
+  if(goMenu){menuInfo();screen("scr-menu");if(location.hash.startsWith("#room-"))location.hash="quiz"}
+}
+async function refreshRoom(){
+  if(!V.room)return;const code=V.room.code;
+  if(V.room.status==="lobby"){
+    const {data,error}=await sb.from("rooms").select("status,started_at").eq("code",code).maybeSingle();
+    if(!V.room||V.room.code!==code)return;
+    if(!error&&!data){leaveRoom();menuInfo("La room a été fermée par l'hôte.");return}
+    if(data&&data.status!==V.room.status){Object.assign(V.room,data);enterRoom()}
+  }
+  refreshPlayers();
+}
+async function refreshPlayers(){
+  if(!V.room)return;const code=V.room.code;
+  const {data}=await sb.from("room_players").select("user_id,username,avatar,score,correct,answers,joined_at").eq("room_code",code);
+  if(!data||!V.room||V.room.code!==code)return;
+  V.players=data.sort((a,b)=>b.score-a.score||b.correct-a.correct||a.joined_at.localeCompare(b.joined_at));
+  if(S.screen==="scr-lobby")renderLobby();
+  if(S.screen==="scr-vsgame")renderVR();
+  if(S.screen==="scr-vsend")renderEnd();
+}
+const roomUrl=c=>location.origin+location.pathname+"#room-"+c;
+const setsText=r=>`${MODE_L[r.mode]} · ${r.qtime} s par question · ${r.qcount} questions · ${r.region==="all"?"tous continents":REG[r.region]}`;
+function enterRoom(){
+  const r=V.room;if(!r)return;
+  if(r.status==="lobby"){screen("scr-lobby");renderLobby();return}
+  if(!V.tick){V.ended=false;$("vr-sets").textContent=setsText(r);screen("scr-vsgame");renderVR();V.tick=setInterval(vtick,200);vtick()}
+}
+function renderLobby(){
+  const r=V.room;if(!r)return;const host=r.host===user.id;
+  $("lo-code").textContent=r.code;$("lo-link").textContent=roomUrl(r.code);$("lo-sets").textContent=setsText(r);
+  $("lo-start").hidden=!host;$("lo-wait").hidden=host;
+  $("lo-n").textContent=V.players.length;
+  $("lo-players").innerHTML=V.players.map(p=>`<li class="${p.user_id===user.id?"me":""}">${avImg(p.avatar)}${esc(p.username||"Joueur")}${p.user_id===r.host?' <span class="tag">hôte</span>':""}</li>`).join("")||`<li class="small">Chargement…</li>`;
+}
+async function copy(txt,btn){const old=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent="Copié !"}catch(e){btn.textContent="Copie impossible"}setTimeout(()=>btn.textContent=old,1500)}
+$("lo-copy-code").onclick=e=>copy(V.room?.code||"",e.currentTarget);
+$("lo-copy-link").onclick=e=>copy(V.room?roomUrl(V.room.code):"",e.currentTarget);
+$("lo-start").onclick=async()=>{if(!V.room)return;$("lo-start").disabled=true;
+  const {data,error}=await sb.rpc("start_room",{p_code:V.room.code});
+  $("lo-start").disabled=false;
+  if(!error&&data){V.room.status="playing";V.room.started_at=data;enterRoom()}};
+$("lo-leave").onclick=async()=>{const r=V.room;if(!r)return;
+  if(r.host===user.id)await sb.from("rooms").delete().eq("code",r.code);else await sb.from("room_players").delete().eq("room_code",r.code).eq("user_id",user.id);
+  leaveRoom()};
+$("vr-quit").onclick=()=>leaveRoom();
+$("ve-back").onclick=()=>leaveRoom();
+
+function vtick(){
+  const r=V.room;if(!r||r.status!=="playing"||!r.started_at)return;
+  const t=(Date.now()+V.offset-new Date(r.started_at).getTime())/1000,slot=r.qtime+REVEAL;
+  if(t<0){
+    const s=Math.ceil(-t);
+    if(V.q!==-2){V.q=-2;$("vq-num").textContent="Préparez-vous…";$("vq-time").textContent="";$("vfb").hidden=true;$("vf").hidden=true;$("vq-bar").style.width="100%"}
+    if($("vq-flag").textContent!==String(s)){$("vq-flag").textContent=s;$("vq-flag").className="count";sfx("tick")}
+    return;
+  }
+  const q=Math.floor(t/slot);
+  if(q>=r.qcount){endGame();return}
+  const w=t-q*slot;
+  if(q!==V.q){V.q=q;V.phase="";renderVQ(q)}
+  const ph=w<r.qtime?"answer":"reveal";
+  if(ph!==V.phase){V.phase=ph;if(ph==="reveal")revealVQ(q);renderVR()}
+  if(ph==="answer"){
+    const left=r.qtime-w,s=Math.ceil(left);
+    $("vq-bar").style.width=(100*left/r.qtime)+"%";$("vq-tbar").classList.toggle("low",left<=3);
+    $("vq-time").textContent=s+" s";
+    if(s<=3&&s!==V.lastTick&&!V.answered[q]){V.lastTick=s;sfx("tick")}
+  }else{$("vq-bar").style.width="0%";$("vq-time").textContent="Question suivante dans "+Math.ceil(slot-w)+" s"}
+}
+function renderVQ(q){
+  const r=V.room,qq=r.questions[q];
+  if(q===0)sfx("go");
+  $("vq-num").textContent=`Question ${q+1} / ${r.qcount}`;
+  $("vq-flag").className="flag";$("vq-flag").textContent=flag(qq.c);
+  $("vf").hidden=false;$("vfb").hidden=true;V.lastTick=0;
+  VB.setup(r.mode,qq.o||[]);
+  const a=V.answered[q];
+  if(a){VB.lockUI(null,null);showVfb(a.ok?"ok":"ko",a.ok?`Bien joué ! +${a.p} pts`:"Raté…","Réponse envoyée, attends la correction.")}
+  else VB.focus();
+}
+function showVfb(cls,verdict,body){const fb=$("vfb");fb.className="fb "+cls;fb.innerHTML=`<div class="verdict">${verdict}</div><div>${body}</div>`;fb.hidden=false}
+VB.submit=async({text,code})=>{
+  const q=V.q,r=V.room;if(!r||V.phase!=="answer"||V.answered[q])return;
+  const c=BY[r.questions[q].c];
+  const guess=code||(checkName(text,c)?c.c:(ALLN.get(norm(text))||"?"));
+  V.answered[q]={pending:true};VB.lockUI(null,null);showVfb("","Envoi…","");
+  const {data,error}=await sb.rpc("answer_room",{p_code:r.code,p_q:q,p_guess:guess});
+  if(V.q!==q)return;
+  if(error||!data||data.error){
+    const why=data?.error==="temps"?"Trop tard, le temps est écoulé.":data?.error==="deja"?"Tu as déjà répondu à cette question.":"Réponse non enregistrée (problème de connexion).";
+    V.answered[q]={ok:false,p:0,err:true};showVfb("ko","Oups",why);return}
+  V.answered[q]={ok:data.ok,p:data.points};
+  sfx(data.ok?"ok":"ko");
+  if(r.mode==="qcm")[...VB.qcm.children].forEach(b=>{if(b.dataset.c===guess)b.classList.add(data.ok?"good":"bad")});
+  showVfb(data.ok?"ok":"ko",data.ok?`Bien joué ! +${data.points} pts`:"Raté…","Réponse envoyée, attends la correction.");
+  refreshPlayers();
+};
+function revealVQ(q){
+  const c=BY[V.room.questions[q].c],a=V.answered[q];
+  VB.lockUI(null,null);VB.mark(c.c);
+  if(!a)sfx("ko");
+  const verdict=!a?"Temps écoulé":a.ok?`Bonne réponse ! +${a.p} pts`:"Raté";
+  const fb=$("vfb");fb.className="fb "+(a&&a.ok?"ok":"ko");
+  fb.innerHTML=`<div class="verdict">${verdict}</div><h2>${esc(c.n)}</h2><div class="cap">Capitale : ${esc(c.cap.join(" / "))} · ${REG[c.r]}</div><p class="memo"><b>Pour retenir</b>${esc(c.m)}</p>`;
+  fb.hidden=false;
+  refreshPlayers();
+}
+function prow(p,i){const ans=V.phase==="answer"&&p.answers&&p.answers[V.q]!==undefined;
+  return `<li class="${p.user_id===user?.id?"me":""}"><span class="rk">${i+1}</span>${avImg(p.avatar)}<span>${esc(p.username||"Joueur")}</span>${ans?'<span class="dot" title="a répondu"></span>':""}<span class="sc">${p.score} pts</span></li>`}
+function renderVR(){
+  const P=V.players,mi=P.findIndex(p=>p.user_id===user?.id);
+  let h=P.slice(0,5).map(prow).join("");
+  if(mi>=5)h+=`<li class="gap">…</li>`+prow(P[mi],mi);
+  $("vr-top").innerHTML=h||`<li class="small">Chargement…</li>`;
+  $("vr-n").textContent=P.length;$("vr-all").innerHTML=P.map(prow).join("");
+  $("vr-det").hidden=P.length<=5;
+}
+function endGame(){
+  clearInterval(V.tick);V.tick=null;
+  if(V.ended)return;V.ended=true;sfx("end");screen("scr-vsend");refreshPlayers();renderEnd();
+}
+function renderEnd(){
+  const P=V.players,mi=P.findIndex(p=>p.user_id===user?.id),r=V.room;if(!r)return;
+  $("ve-me").textContent=mi>=0?`Tu termines ${mi===0?"1er":(mi+1)+"e"} sur ${P.length} avec ${P[mi].score} points (${P[mi].correct}/${r.qcount} bonnes réponses).`:"";
+  $("ve-list").innerHTML=P.map((p,i)=>`<tr class="${i===mi?"me":""}"><td class="num">${i+1}</td><td><span class="p">${avImg(p.avatar)}${esc(p.username||"Joueur")}</span></td><td class="num"><b>${p.score}</b></td><td class="num">${p.correct} / ${r.qcount}</td></tr>`).join("");
+}
+
+// ---- Clavier ----
+document.addEventListener("keydown",e=>{
+  if(location.hash==="#repertoire"||location.hash==="#classement")return;
+  if(S.screen==="scr-game"){
+    if(S.state==="done"){if(e.key==="Enter"&&e.target.id!=="next"){e.preventDefault();ask()}return}
+    SB.keys(e);
+  }else if(S.screen==="scr-vsgame")VB.keys(e);
+});
+
+// ---- Répertoire ----
 function renderRep(){
   const q=norm($("search").value);
   const L=C.filter(x=>(S.repReg==="all"||x.r===S.repReg)&&(!q||norm(x.n).includes(q)||x.al.some(a=>norm(a).includes(q))||x.cap.some(a=>norm(a).includes(q)))).sort((a,b)=>a.n.localeCompare(b.n,"fr"));
   $("repcount").textContent=`${L.length} pays · clique sur un drapeau pour voir son moyen mnémotechnique`;
-  $("grid").innerHTML=L.length?L.map(x=>{const s=S.stats[x.c];const o=S.open===x.c;return`<button type="button" class="tile${o?" open":""}" data-c="${x.c}" aria-expanded="${o}"><span class="flag">${flag(x.c)}</span><strong>${esc(x.n)}</strong><span class="small">${esc(x.cap[0])} · ${REG[x.r]}</span>${s?`<span class="sc"><span style="color:var(--ok)">✓ ${s[0]}</span> &nbsp;<span style="color:var(--ko)">✗ ${s[1]}</span></span>`:""}${o?`<p>${esc(x.m)}</p>`:""}</button>`}).join(""):`<p class="empty">Aucun pays ne correspond à cette recherche.</p>`;
+  $("grid").innerHTML=L.length?L.map(x=>{const s=S.stats[x.c];const o=S.open===x.c;return`<button type="button" class="tile${o?" open":""}" data-c="${x.c}" aria-expanded="${o}"><span class="flag">${flag(x.c)}</span><strong>${esc(x.n)}</strong><span class="small">${esc(x.cap[0])} · ${REG[x.r]}</span>${s?`<span class="sc"><span class="y">✓ ${s[0]}</span> &nbsp;<span class="n">✗ ${s[1]}</span></span>`:""}${o?`<p>${esc(x.m)}</p>`:""}</button>`}).join(""):`<p class="empty">Aucun pays ne correspond à cette recherche.</p>`;
 }
+segs($("regions2"),REGS,"all",r=>{S.repReg=r;renderRep()});
+$("search").addEventListener("input",renderRep);
+$("grid").onclick=e=>{const b=e.target.closest(".tile");if(!b)return;S.open=S.open===b.dataset.c?null:b.dataset.c;renderRep()};
+
+// ---- Classement ----
+$("lb-modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.lbMode=b.dataset.v;[...$("lb-modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));renderLb()};
+async function renderLb(){
+  const el=$("lb"),mode=S.lbMode;
+  if(!sb){el.innerHTML=`<p class="empty">Le classement s'affichera quand le site sera relié à Supabase.</p>`;return}
+  el.innerHTML=`<p class="small" style="margin-top:14px">Chargement du classement…</p>`;
+  const {data,error}=await sb.rpc("get_leaderboard",{p_mode:mode});
+  if(mode!==S.lbMode)return;
+  if(error){el.innerHTML=`<p class="empty">Impossible de charger le classement pour le moment.</p>`;return}
+  if(!data||!data.length){el.innerHTML=`<p class="empty">Personne n'a encore de record en ${MODE_L[mode]}. Lance une partie solo classée !</p>`;return}
+  const me=user?uname(user):null;
+  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Record</th><th class="num">Réussite</th><th class="num">Réponses</th></tr></thead><tbody>${data.map((r,i)=>{const t=Number(r.total)||0,ok=Number(r.ok)||0;return`<tr class="${me&&r.username===me?"me":""}"><td class="num">${i+1}</td><td><span class="p">${avImg(r.avatar)}${esc(r.username||"Joueur")}</span></td><td class="num"><b>${Number(r.best)||0}</b></td><td class="num">${t?Math.round(100*ok/t)+" %":"–"}</td><td class="num">${t}</td></tr>`}).join("")}</tbody></table></div>`;
+}
+
+// ---- Son ----
+function renderSnd(){$("snd").setAttribute("aria-pressed",!S.muted);$("snd-t").textContent=S.muted?"Son coupé":"Son";$("snd-w").style.display=S.muted?"none":""}
+$("snd").onclick=()=>{S.muted=!S.muted;save();renderSnd();sfx("ok")};
+
+// ---- Navigation ----
 function route(){
   const h=location.hash,v=h==="#repertoire"?"rep":h==="#classement"?"lb":"quiz";
   $("v-quiz").hidden=v!=="quiz";$("v-rep").hidden=v!=="rep";$("v-lb").hidden=v!=="lb";
   $("tab-quiz").setAttribute("aria-current",v==="quiz"?"page":"false");
   $("tab-rep").setAttribute("aria-current",v==="rep"?"page":"false");
   $("tab-lb").setAttribute("aria-current",v==="lb"?"page":"false");
-  if(v==="rep")renderRep();else if(v==="lb")renderLb();else if(S.state==="ask"&&S.mode==="type")$("answer").focus({preventScroll:true});
+  if(v==="rep")renderRep();else if(v==="lb")renderLb();
+  const m=h.match(/^#room-([A-Za-z0-9]{6})$/);
+  if(m&&(!V.room||V.room.code!==m[1].toUpperCase()))joinRoom(m[1]);
+  if(v==="quiz"&&S.screen==="scr-game"&&S.state==="ask")SB.focus();
 }
-
-$("f").addEventListener("submit",e=>{e.preventDefault();
-  if(S.state!=="ask"){ask();return}
-  const v=$("answer").value;const r=check(v);if(r===null)return;answer(r,v.trim());
-});
-$("hint").onclick=()=>{if(S.state!=="ask")return;S.hint=Math.min(S.hint+1,letters()-1);pattern();
-  $("hint").textContent=S.hint>=letters()-1?"Plus d'indice possible":"Indice : lettre suivante";$("hint").disabled=S.hint>=letters()-1;
-  if(S.mode==="type")$("answer").focus({preventScroll:true});
-};
-$("giveup").onclick=()=>answer(false,null);
-$("ans-qcm").onclick=e=>{const b=e.target.closest("button");if(!b||S.state!=="ask")return;answer(b.dataset.c===S.cur.c,b.dataset.c)};
-$("fb").onclick=e=>{if(e.target.id==="next")ask()};
-document.addEventListener("keydown",e=>{
-  if(location.hash==="#repertoire"||location.hash==="#classement")return;
-  if(S.state==="done"&&e.key==="Enter"&&e.target.id!=="next"){e.preventDefault();ask();return}
-  if(S.state==="ask"&&S.mode==="qcm"&&/^[1-4]$/.test(e.key)){const b=$("ans-qcm").children[+e.key-1];if(b)b.click()}
-});
-$("modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.mode=b.dataset.m;save();
-  [...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x===b));ask()};
-const setReg=r=>{S.reg=r;save();segs($("regions"),r,setReg);S.queue=[];ask();side()};
-segs($("regions"),S.reg,setReg);
-const setRep=r=>{S.repReg=r;segs($("regions2"),r,setRep);renderRep()};
-segs($("regions2"),"all",setRep);
-$("search").addEventListener("input",renderRep);
-$("grid").onclick=e=>{const b=e.target.closest(".tile");if(!b)return;S.open=S.open===b.dataset.c?null:b.dataset.c;renderRep()};
-$("resetzone").addEventListener("click",e=>{
-  const id=e.target.id;
-  if(id==="reset"){$("resetzone").innerHTML=`<div class="small">Effacer toutes les statistiques et le record ?</div><div class="confirm"><button type="button" id="rs-yes" class="primary">Oui, effacer</button><button type="button" id="rs-no">Annuler</button></div>`;return}
-  if(id==="rs-yes"){S.stats={};S.best=0;S.streak=0;S.hist=[];S.queue=[];save();side()}
-  if(id==="rs-yes"||id==="rs-no")$("resetzone").innerHTML=`<button type="button" id="reset">Remettre à zéro</button>`;
-});
-[...$("modes").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===S.mode));
 window.addEventListener("hashchange",route);
-renderWho();ask();side();route();
+renderWho();renderSnd();menuInfo();soloRecords();route();
 if(sb)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onUser(session?.user||null),0)});
 }
 </script>
