@@ -164,6 +164,9 @@ details summary{cursor:pointer;font-weight:600;margin-top:12px;min-height:32px;c
 .lbt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lbt td.num b{font-weight:800;color:#fff}
 .lbt tr:nth-child(1) td:first-child{color:var(--hint);font-weight:800}
+.plink{color:inherit;text-decoration:none;border-radius:8px}
+.plink:hover{color:var(--cy)}
+.plink:hover img{box-shadow:0 0 0 2px var(--cy),0 0 12px var(--cy)}
 .lbt .p{display:flex;align-items:center;gap:10px}
 .lbt img{width:30px;height:30px;border-radius:50%;flex:none}
 .lbt tr.me td{background:var(--selbg)}
@@ -591,11 +594,13 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 </section>
 
 <section id="v-pro" hidden>
+  <button type="button" class="back" id="pro-back" hidden>← Mon profil</button>
   <div class="pro-head card">
     <div class="pro-av" id="pro-av"></div>
     <div class="pro-id"><h2 id="pro-name">Profil</h2><span class="tier" id="pro-tier"></span><p class="small" id="pro-note"></p></div>
-    <div class="pro-lv"><span class="small">Niveau</span><b id="pro-lv">1</b></div>
+    <div class="pro-lv" id="pro-lvbox"><span class="small">Niveau</span><b id="pro-lv">1</b></div>
   </div>
+  <div id="pro-body">
   <div class="card xpcard">
     <div class="meta"><span id="pro-xp">0 XP</span><span id="pro-next"></span></div>
     <div class="bar xp"><div id="pro-xpbar" style="width:0%"></div></div>
@@ -614,6 +619,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
   <div class="card" style="margin-top:22px">
     <h3>Succès <span class="small" id="pro-ach-n"></span></h3>
     <div class="achs" id="pro-ach"></div>
+  </div>
   </div>
 </section>
 
@@ -709,6 +715,7 @@ let user=null,cloudReady=false,pushT=null,syncText="";
 const guest=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){return{}}};
 const uname=u=>{const m=u.user_metadata||{};return m.custom_claims?.global_name||m.full_name||m.name||m.user_name||"Joueur"};
 const uavatar=u=>{const a=(u.user_metadata||{}).avatar_url||"";return /^https:\/\//.test(a)?a:""};
+const plink=(id,inner)=>/^[0-9a-f-]{36}$/i.test(id||"")?`<a class="p plink" href="#profil-${id}" title="Voir le profil">${inner}</a>`:`<span class="p">${inner}</span>`;
 const avImg=a=>/^https:\/\//.test(a||"")?`<img src="${esc(a)}" alt="">`:`<span class="av"></span>`;
 const guard=e=>{const m=e?.message||"";return /banni/.test(m)?"Ton compte est suspendu.":/rate_limit/.test(m)?"Trop d'actions d'affilée : attends quelques minutes.":/room_pleine/.test(m)?"Cette room est pleine (50 joueurs).":/trop_rapide|record_suspect|versus_suspect|stats_/.test(m)?"Sauvegarde refusée par le serveur (activité inhabituelle).":null};
 const setSync=t=>{syncText=t;const el=$("sync");if(el)el.textContent=t};
@@ -1185,7 +1192,7 @@ function renderEnd(){
   const nx=r.next_code;$("ve-rm").hidden=!nx;if(nx)$("ve-rm").textContent="⚔️ Une revanche est prête : rejoins-la avec le bouton ci-dessous !";
   $("ve-rematch").textContent=nx?"Rejoindre la revanche":"Revanche (mêmes réglages)";$("ve-rematch").classList.toggle("pulse-btn",!!nx);
   $("ve-me").textContent=mi>=0?`Tu termines ${mi===0?"1er":(mi+1)+"e"} sur ${P.length} avec ${P[mi].score} points (${P[mi].correct}/${r.qcount} bonnes réponses).`:"";
-  $("ve-list").innerHTML=P.map((p,i)=>`<tr class="${i===mi?"me":""}"><td class="num">${i+1}</td><td><span class="p">${avImg(p.avatar)}${esc(p.username||"Joueur")}</span></td><td class="num"><b>${p.score}</b></td><td class="num">${p.correct} / ${r.qcount}</td></tr>`).join("");
+  $("ve-list").innerHTML=P.map((p,i)=>`<tr class="${i===mi?"me":""}"><td class="num">${i+1}</td><td>${plink(p.user_id,`${avImg(p.avatar)}${esc(p.username||"Joueur")}`)}</td><td class="num"><b>${p.score}</b></td><td class="num">${p.correct} / ${r.qcount}</td></tr>`).join("");
 }
 
 // ---- DÉFI DU JOUR ----
@@ -1268,12 +1275,12 @@ async function renderDailyLb(el,day){
   const {data,error}=await sb.rpc("get_daily",{p_day:day||null});
   if(error){el.innerHTML=`<p class="empty">Le défi du jour n'est pas encore activé (script SQL v3 à lancer dans Supabase).</p>`;return}
   if(!data||!data.length){el.innerHTML=`<p class="empty">Personne n'a encore terminé le défi ${day?"de ce jour":"aujourd'hui"}. Sois le premier !</p>`;return}
-  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Score</th><th class="num">Temps</th></tr></thead><tbody>${data.map((r,i)=>`<tr class="${r.is_me?"me":""}"><td class="num">${i+1}</td><td><span class="p">${avImg(r.avatar)}${esc(r.username||"Joueur")}</span></td><td class="num"><b>${Number(r.correct)||0}/10</b></td><td class="num">${r.ms!=null?fmtTime(r.ms):"–"}</td></tr>`).join("")}</tbody></table></div>`;
+  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Score</th><th class="num">Temps</th></tr></thead><tbody>${data.map((r,i)=>`<tr class="${r.is_me?"me":""}"><td class="num">${i+1}</td><td>${plink(r.user_id,`${avImg(r.avatar)}${esc(r.username||"Joueur")}`)}</td><td class="num"><b>${Number(r.correct)||0}/10</b></td><td class="num">${r.ms!=null?fmtTime(r.ms):"–"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 // ---- Clavier ----
 document.addEventListener("keydown",e=>{
-  if(location.hash==="#repertoire"||location.hash==="#classement"||location.hash==="#profil")return;
+  if(location.hash==="#repertoire"||location.hash==="#classement"||location.hash.startsWith("#profil"))return;
   if(S.screen==="scr-game"){
     if(S.state==="done"){if(e.key==="Enter"&&e.target.id!=="next"){e.preventDefault();nextQ()}return}
     SB.keys(e);
@@ -1372,7 +1379,7 @@ async function renderLb(){
   if(error){el.innerHTML=`<p class="empty">Impossible de charger le classement pour le moment.</p>`;return}
   if(!data||!data.length){el.innerHTML=`<p class="empty">Personne n'a encore de record en ${MODE_L[mode]}. Lance une partie solo classée !</p>`;return}
   const me=user?uname(user):null;
-  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Record</th><th class="num">Réussite</th><th class="num">Réponses</th></tr></thead><tbody>${data.map((r,i)=>{const t=Number(r.total)||0,ok=Number(r.ok)||0;return`<tr class="${me&&r.username===me?"me":""}"><td class="num">${i+1}</td><td><span class="p">${avImg(r.avatar)}${esc(r.username||"Joueur")}</span></td><td class="num"><b>${Number(r.best)||0}</b></td><td class="num">${t?Math.round(100*ok/t)+" %":"–"}</td><td class="num">${t}</td></tr>`}).join("")}</tbody></table></div>`;
+  el.innerHTML=`<div class="scroll"><table class="lbt"><thead><tr><th class="num">#</th><th>Joueur</th><th class="num">Record</th><th class="num">Réussite</th><th class="num">Réponses</th></tr></thead><tbody>${data.map((r,i)=>{const t=Number(r.total)||0,ok=Number(r.ok)||0;return`<tr class="${me&&r.username===me?"me":""}"><td class="num">${i+1}</td><td>${plink(r.user_id,`${avImg(r.avatar)}${esc(r.username||"Joueur")}`)}</td><td class="num"><b>${Number(r.best)||0}</b></td><td class="num">${t?Math.round(100*ok/t)+" %":"–"}</td><td class="num">${t}</td></tr>`}).join("")}</tbody></table></div>`;
 }
 
 // ---- PROFIL : niveaux, XP, succès ----
@@ -1386,18 +1393,19 @@ function dailyStreak(days){
   while(set.has(key(d))){n++;d.setUTCDate(d.getUTCDate()-1)}
   return n;
 }
-function xpInfo(){
+const meData=()=>({stats:S.stats,best:S.best,vs:S.vs,daily:(myDaily||[]).filter(r=>r.finished_at)});
+function xpInfo(P=meData()){
   let ok=0,ko=0,master=0,seen=0;const reg={};
-  for(const x of C){const s=S.stats[x.c];const R=reg[x.r]=reg[x.r]||[0,0];R[1]++;if(s){seen++;ok+=s[0];ko+=s[1];if(s[0]>s[1]){master++;R[0]++}}}
-  const dd=(myDaily||[]).filter(r=>r.finished_at);
+  for(const x of C){const s=P.stats[x.c];const R=reg[x.r]=reg[x.r]||[0,0];R[1]++;if(s){seen++;ok+=s[0];ko+=s[1];if(s[0]>s[1]){master++;R[0]++}}}
+  const dd=P.daily;
   const perfect=dd.filter(r=>r.correct>=10).length,streak=dailyStreak(dd.map(r=>r.day));
-  const xp=ok*10+master*50+(S.best.type+S.best.qcm)*20+dd.length*100+S.vs.w*150;
+  const xp=ok*10+master*50+(P.best.type+P.best.qcm)*20+dd.length*100+P.vs.w*150;
   let l=1;while(lvlXp(l+1)<=xp)l++;
   return{xp,l,ok,ko,master,seen,reg,dd:dd.length,perfect,streak};
 }
 function updLvl(){const el=$("who-lvl");if(el)el.textContent=" · Niv. "+xpInfo().l}
-function achList(st){
-  const best=Math.max(S.best.type,S.best.qcm),N=C.length;
+function achList(st,P){
+  const best=Math.max(P.best.type,P.best.qcm),N=C.length;
   const RI={E:"🏰",S:"🏯",A:"🦁",N:"🗽",O:"🏝️"},RN={E:"de l'Europe",S:"de l'Asie",A:"de l'Afrique",N:"des Amériques",O:"de l'Océanie"};
   return[
     ["🎯","Premier drapeau","Trouver un drapeau",st.ok,1],
@@ -1412,16 +1420,31 @@ function achList(st){
     ["📅","Premier défi","Terminer un défi du jour",st.dd,1],
     ["💯","Sans faute","Faire 10/10 au défi du jour",st.perfect,1],
     ["🔁","Assidu","Défi du jour 7 jours d'affilée",st.streak,7],
-    ["⚔️","Première victoire","Gagner une partie versus",S.vs.w,1],
-    ["🎮","Habitué du versus","Jouer 10 parties versus",S.vs.p,10],
+    ["⚔️","Première victoire","Gagner une partie versus",P.vs.w,1],
+    ["🎮","Habitué du versus","Jouer 10 parties versus",P.vs.p,10],
   ];
 }
-function renderPro(){
-  const st=xpInfo(),t=tierOf(st.l);
-  $("pro-av").innerHTML=user&&uavatar(user)?`<img src="${esc(uavatar(user))}" alt="">`:`<span class="av"></span>`;
-  $("pro-name").textContent=user?uname(user):"Invité";
+let proTok=0;
+const proId=()=>{const m=location.hash.match(/^#profil-([0-9a-f-]{36})$/i);return m&&m[1].toLowerCase()!==user?.id?m[1].toLowerCase():null};
+async function renderPro(){
+  const id=proId(),tok=++proTok;
+  if(!id)return drawPro(meData(),{me:true,name:user?uname(user):"Invité",avatar:user?uavatar(user):""});
+  $("pro-name").textContent="Chargement…";$("pro-note").textContent="";
+  if(!sb){drawPro(null);return}
+  const {data,error}=await sb.rpc("get_profile",{p_user:id});
+  if(tok!==proTok)return;
+  if(error||!data){drawPro(null,{err:error?"Impossible de charger ce profil pour le moment.":"Ce joueur n'existe pas ou n'est plus visible."});return}
+  drawPro({stats:data.stats||{},best:{type:data.best_type||0,qcm:data.best_qcm||0},vs:{p:data.vs_played||0,w:data.vs_wins||0},daily:(data.daily||[]).map(r=>({day:r.day,correct:r.correct,finished_at:true}))},{name:data.username||"Joueur",avatar:data.avatar||""});
+}
+function drawPro(P,o={}){
+  $("pro-back").hidden=!!o.me;
+  if(!P){$("pro-name").textContent="Profil introuvable";$("pro-note").textContent=o.err||"";$("pro-av").innerHTML=`<span class="av"></span>`;$("pro-body").hidden=true;$("pro-tier").hidden=true;$("pro-lvbox").hidden=true;return}
+  $("pro-body").hidden=false;$("pro-tier").hidden=false;$("pro-lvbox").hidden=false;
+  const st=xpInfo(P),t=tierOf(st.l);
+  $("pro-av").innerHTML=/^https:\/\//.test(o.avatar||"")?`<img src="${esc(o.avatar)}" alt="">`:`<span class="av"></span>`;
+  $("pro-name").textContent=o.name;
   $("pro-tier").className="tier t"+t;$("pro-tier").textContent="Rang "+TIERS[t];
-  $("pro-note").textContent=user?"":"Connecte-toi avec Discord pour garder ta progression sur tous tes appareils et débloquer le défi du jour et le versus.";
+  $("pro-note").textContent=!o.me?"Profil public : records vérifiés par le serveur.":user?"":"Connecte-toi avec Discord pour garder ta progression sur tous tes appareils et débloquer le défi du jour et le versus.";
   $("pro-lv").textContent=st.l;
   const a=lvlXp(st.l),b=lvlXp(st.l+1);
   $("pro-xp").textContent=st.xp.toLocaleString("fr-FR")+" XP";
@@ -1429,11 +1452,11 @@ function renderPro(){
   $("pro-xpbar").style.width=(100*(st.xp-a)/(b-a))+"%";
   const tot=st.ok+st.ko;
   $("pro-stats").innerHTML=[
-    [S.best.type,"record réponse directe"],[S.best.qcm,"record QCM"],[tot?Math.round(100*st.ok/tot)+" %":"–","réussite globale"],
-    [`${st.master}<small>/${C.length}</small>`,"drapeaux maîtrisés"],[st.dd,"défis du jour"],[`${S.vs.w}<small>/${S.vs.p}</small>`,"victoires versus"]
+    [P.best.type,"record réponse directe"],[P.best.qcm,"record QCM"],[tot?Math.round(100*st.ok/tot)+" %":"–","réussite globale"],
+    [`${st.master}<small>/${C.length}</small>`,"drapeaux maîtrisés"],[st.dd,"défis du jour"],[`${P.vs.w}<small>/${P.vs.p}</small>`,"victoires versus"]
   ].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
   $("pro-reg").innerHTML=Object.entries(REG).map(([k,n])=>{const R=st.reg[k]||[0,1];return`<div class="regrow"><div class="meta"><span>${n}</span><span>${R[0]} / ${R[1]}</span></div><div class="bar"><div style="width:${100*R[0]/R[1]}%"></div></div></div>`}).join("");
-  const L=achList(st),on=L.filter(x=>x[3]>=x[4]).length;
+  const L=achList(st,P),on=L.filter(x=>x[3]>=x[4]).length;
   $("pro-ach-n").textContent=`${on} / ${L.length}`;
   $("pro-ach").innerHTML=L.map(([i,t,d,c,g])=>`<div class="ach${c>=g?" on":""}"><i aria-hidden="true">${i}</i><div><b>${esc(t)}</b><span>${esc(d)}${c>=g?" · débloqué":g>1?` · ${Math.min(c,g)}/${g}`:""}</span></div></div>`).join("");
 }
@@ -1444,7 +1467,7 @@ $("snd").onclick=()=>{S.muted=!S.muted;save();renderSnd();sfx("ok")};
 
 // ---- Navigation ----
 function route(){
-  const h=location.hash,v=h==="#repertoire"?"rep":h==="#classement"?"lb":h==="#profil"?"pro":"quiz";
+  const h=location.hash,v=h==="#repertoire"?"rep":h==="#classement"?"lb":h.startsWith("#profil")?"pro":"quiz";
   $("v-quiz").hidden=v!=="quiz";$("v-rep").hidden=v!=="rep";$("v-lb").hidden=v!=="lb";$("v-pro").hidden=v!=="pro";
   $("tab-pro").setAttribute("aria-current",v==="pro"?"page":"false");
   if(v==="pro")renderPro();
@@ -1456,6 +1479,7 @@ function route(){
   if(m&&(!V.room||V.room.code!==m[1].toUpperCase()))joinRoom(m[1]);
   if(v==="quiz"&&S.screen==="scr-game"&&S.state==="ask")SB.focus();
 }
+$("pro-back").onclick=()=>{location.hash="profil"};
 $("home").onclick=e=>{e.preventDefault();
   if(V.room)leaveRoom(false);
   clearInterval(D.tick);D.tick=null;
