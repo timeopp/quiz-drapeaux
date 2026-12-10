@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geo'Quizz : le quiz des drapeaux du monde</title>
-<meta name="claude:search" content="Geo'Quizz : quiz sur les drapeaux des 196 pays du monde, en solo ou en versus. En solo : réponse directe ou QCM classés, ou entraînement avec indices. En versus : on crée une room avec un code ou un lien, on règle le temps et le nombre de questions, et les joueurs connectés avec Discord s'affrontent en direct avec un classement de la room. Chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique, avec des petits sons de bonne et mauvaise réponse.">
+<meta name="claude:search" content="Geo'Quizz : quiz sur les drapeaux des 125 pays et territoires jouables sur GeoGuessr, en solo ou en versus. En solo : réponse directe ou QCM classés, ou entraînement avec indices. En versus : on crée une room avec un code ou un lien, on règle le temps et le nombre de questions, et les joueurs connectés avec Discord s'affrontent en direct avec un classement de la room. Chaque erreur affiche la réponse, la capitale et un moyen mnémotechnique, avec des petits sons de bonne et mauvaise réponse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Exo+2:wght@400;500;600;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
@@ -248,7 +248,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 .mapbox path,.mapbox circle{stroke:#07060f;stroke-width:.35;vector-effect:non-scaling-stroke;transition:fill .2s,opacity .2s}
 .mapbox .q{cursor:pointer}
 .mapbox .q:hover{stroke:#fff;stroke-width:1.2}
-.mapbox .x{fill:#1a1833;pointer-events:none}
+.mapbox .x{fill:#141228;pointer-events:none}
 .mapbox .u{fill:#2b2a4d}
 .mapbox .s{fill:#3c7fa8}
 .mapbox .m{fill:var(--ok);filter:drop-shadow(0 0 2px rgba(182,255,59,.6))}
@@ -262,7 +262,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:12px;font-size:14px}
 .legend span{display:flex;align-items:center;gap:6px}
 .lg{width:14px;height:14px;border-radius:4px;display:inline-block}
-.lg.m{background:var(--ok)}.lg.r{background:var(--ko)}.lg.s{background:#3c7fa8}.lg.u{background:#2b2a4d;border:1px solid var(--line)}
+.lg.m{background:var(--ok)}.lg.r{background:var(--ko)}.lg.s{background:#3c7fa8}.lg.u{background:#2b2a4d;border:1px solid var(--line)}.lg.x{background:#141228;border:1px solid rgba(255,255,255,.08)}
 .credit{margin-top:6px;font-size:12px}
 .credit a{color:var(--mute)}
 .pro-head{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
@@ -320,7 +320,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
   <!-- MENU -->
   <div id="scr-menu" class="screen">
     <h2>Choisis ton mode de jeu</h2>
-    <p class="small">Le solo se joue à l'infini, le versus se joue à plusieurs en direct dans une room.</p>
+    <p class="small"><b style="color:var(--cy)" id="geo-n">125 pays et territoires jouables sur GeoGuessr.</b> Le solo se joue à l'infini, le versus se joue à plusieurs en direct dans une room.</p>
     <button type="button" class="bigcard daily" id="go-daily">
       <span class="dl-ic" aria-hidden="true">📅</span>
       <span class="dl-tx"><strong>Défi du jour</strong><span id="daily-date"></span><p>Les mêmes 10 drapeaux pour tout le monde, une seule tentative. Compare ton score et partage-le sur Discord.</p></span>
@@ -578,7 +578,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
       <aside class="card mapinfo" id="mapinfo"></aside>
     </div>
     <div class="legend">
-      <span><i class="lg m"></i>Maîtrisé</span><span><i class="lg r"></i>À revoir</span><span><i class="lg u"></i>Jamais vu</span>
+      <span><i class="lg m"></i>Maîtrisé</span><span><i class="lg r"></i>À revoir</span><span><i class="lg u"></i>Jamais vu</span><span><i class="lg x"></i>Hors GeoGuessr</span>
       <span class="small" id="map-count"></span>
     </div>
     <p class="small credit">Fond de carte : <a href="https://mapsvg.com/maps/world" target="_blank" rel="noopener">MapSVG</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tracés simplifiés).</p>
@@ -645,6 +645,7 @@ button.daily:hover{border-color:var(--hint);box-shadow:0 0 34px rgba(255,225,77,
 {
 const C=RAW.trim().split("\n").map(l=>{const [c,n,al,cap,r,...m]=l.trim().split(";");return{c,n,al:al?al.split("|"):[],cap:cap.split("|"),r,m:m.join(";")}});
 const BY=Object.fromEntries(C.map(x=>[x.c,x]));
+const BYX=c=>BY[c]||{c,n:String(c||"?").toUpperCase(),al:[],cap:["?"],r:"E",m:"Ce drapeau ne fait plus partie du jeu."};
 const flag=c=>String.fromCodePoint(...c.toUpperCase().split("").map(ch=>0x1F1E6+ch.charCodeAt(0)-65));
 const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’'`\-.,]/g," ").replace(/\bst\b/g,"saint").replace(/\bste\b/g,"sainte").replace(/^(le|la|les|l|the)\s+/,"").replace(/\s+/g," ").trim();
@@ -787,7 +788,7 @@ function Box(p){
   B.setup=(mode,opts)=>{
     B.mode=mode;B.sel=null;B.lock=false;B.inp.value="";B.inp.disabled=false;B.inp.hidden=mode!=="type";B.qcm.hidden=mode!=="qcm";
     B.form.classList.toggle("q",mode==="qcm");B.go.disabled=mode==="qcm";B.go.textContent=mode==="qcm"?"Valider ma réponse":"Valider";
-    B.qcm.innerHTML=mode==="qcm"?opts.map((o,i)=>`<button type="button" data-c="${o}"><kbd>${i+1}</kbd>${esc(BY[o].n)}</button>`).join(""):"";
+    B.qcm.innerHTML=mode==="qcm"?opts.map((o,i)=>`<button type="button" data-c="${o}"><kbd>${i+1}</kbd>${esc(BYX(o).n)}</button>`).join(""):"";
   };
   B.select=c=>{if(B.lock)return;B.sel=c;[...B.qcm.children].forEach(b=>b.classList.toggle("sel",b.dataset.c===c));B.go.disabled=false};
   B.lockUI=(good,bad)=>{B.lock=true;B.inp.disabled=true;B.go.disabled=true;[...B.qcm.children].forEach(b=>{b.disabled=true;b.classList.remove("sel");if(b.dataset.c===good)b.classList.add("good");else if(b.dataset.c===bad)b.classList.add("bad")})};
@@ -1123,7 +1124,7 @@ function renderVQ(q){
 function showVfb(cls,verdict,body){const fb=$("vfb");fb.className="fb "+cls;fb.innerHTML=`<div class="verdict">${verdict}</div><div>${body}</div>`;fb.hidden=false}
 VB.submit=async({text,code})=>{
   const q=V.q,r=V.room;if(!r||V.phase!=="answer"||V.answered[q])return;
-  const c=BY[r.questions[q].c];
+  const c=BYX(r.questions[q].c);
   const guess=code||guessCode(text,c);
   V.answered[q]={pending:true};VB.lockUI(null,null);showVfb("","Envoi…","");
   const {data,error}=await sb.rpc("answer_room",{p_code:r.code,p_q:q,p_guess:guess});
@@ -1138,7 +1139,7 @@ VB.submit=async({text,code})=>{
   refreshPlayers();
 };
 function revealVQ(q){
-  const c=BY[V.room.questions[q].c],a=V.answered[q];
+  const c=BYX(V.room.questions[q].c),a=V.answered[q];
   VB.lockUI(null,null);VB.mark(c.c);
   if(!a)sfx("ko");
   const verdict=!a?"Temps écoulé":a.ok?`Bonne réponse ! +${a.p} pts`:"Raté";
@@ -1239,7 +1240,7 @@ function dAsk(){
   $("dfb").hidden=true;$("dhelp").hidden=false;dDots();
   DB.setup("type",[]);DB.focus();
 }
-DB.submit=({text})=>{if(D.state==="ask")dAnswer(guessCode(text,BY[D.q[D.i]]),text)};
+DB.submit=({text})=>{if(D.state==="ask")dAnswer(guessCode(text,BYX(D.q[D.i])),text)};
 $("dskip").onclick=()=>{if(D.state==="ask")dAnswer("?",null)};
 async function dAnswer(g,text){
   D.state="wait";const i=D.i;DB.lockUI(null,null);$("dhelp").hidden=true;
@@ -1250,7 +1251,7 @@ async function dAnswer(g,text){
     fb.hidden=false;if(data?.error==="deja")D.ans[i]=D.ans[i]||{ok:false};return}
   D.ans[i]={ok:data.ok,g};D.correct=data.correct;if(data.done){D.done=true;D.ms=data.ms}
   sfx(data.ok?"ok":"ko");if(data.ok)burst($("dq-flag"));else{$("dcard").classList.add("shake");setTimeout(()=>$("dcard").classList.remove("shake"),400)}
-  const c=BY[data.answer]||BY[D.q[i]];
+  const c=BY[data.answer]||BYX(D.q[i]);
   fb.className="fb "+(data.ok?"ok":"ko");
   fb.innerHTML=`<div class="verdict">${data.ok?"Juste !":g==="?"?"Voici la réponse":"Raté"}</div><h2>${esc(c.n)}</h2><div class="cap">${!data.ok&&text?`Tu as répondu « ${esc(text)} ». `:""}Capitale : ${esc(c.cap.join(" / "))} · ${REG[c.r]}</div><p class="memo"><b>Pour retenir</b>${esc(c.m)}</p><button type="button" class="primary next" id="dnext">${D.done?"Voir mon résultat (Entrée)":"Drapeau suivant (Entrée)"}</button>`;
   fb.hidden=false;D.state="done";dDots();$("dnext").focus({preventScroll:true});
@@ -1344,7 +1345,7 @@ function paintMap(){
     const zone=MAP.reg==="all"?"du monde":REG[MAP.reg].toLowerCase()==="amériques"?"des Amériques":"de l'"+REG[MAP.reg];
     box.innerHTML=`<h3>Ta carte ${esc(zone)}</h3><p class="small" style="margin-top:0">Clique sur un pays pour voir son drapeau et son moyen mnémotechnique. Molette ou boutons pour zoomer, glisse pour te déplacer.</p>
       <div class="kp" style="margin-top:10px"><div><b class="y">${cnt.m}</b><span>maîtrisés</span></div><div><b class="n">${cnt.r}</b><span>à revoir</span></div><div><b>${cnt.u}</b><span>jamais vus</span></div></div>
-      ${cnt.r?`<button type="button" class="hintbtn" id="map-rev" style="width:100%">S'entraîner sur les ${cnt.r} à revoir</button>`:""}
+      ${cnt.r?`<button type="button" class="hintbtn" id="map-rev" style="width:100%">${cnt.r>1?`S'entraîner sur les ${cnt.r} à revoir`:"S'entraîner sur celui à revoir"}</button>`:""}
       ${cnt.u?`<button type="button" id="map-new" style="width:100%;margin-top:8px">Découvrir les ${cnt.u} jamais vus</button>`:""}`;
   }
 }
@@ -1487,6 +1488,7 @@ $("home").onclick=e=>{e.preventDefault();
   screen("scr-menu");menuInfo();dailyCard();
 };
 window.addEventListener("hashchange",route);
+$("geo-n").textContent=C.length+" pays et territoires jouables sur GeoGuessr.";
 renderWho();renderSnd();menuInfo();soloRecords();dailyCard();route();
 if(sb)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onUser(session?.user||null),0)});
 }
